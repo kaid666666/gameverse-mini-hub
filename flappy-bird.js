@@ -15,12 +15,10 @@
     const H = canvas.height;
 
     const birdX = 140;
-    const gravity = 0.38;
-    const flapV = -7.0;
-    const pipeGap = 150;
-    const pipeW = 76;
-    const pipeSpeed = 2.8;
-    const spawnEvery = 1400; // ms
+    const gravity = 0.32;
+    const flapV = -6.4;
+    const pipeW = 70;
+    const spawnEvery = 1650; // ms
 
     let running = false;
     let paused = false;
@@ -87,12 +85,26 @@
         return Math.floor(Math.random() * (max - min + 1)) + min;
     }
 
+    function difficulty() {
+        const level = Math.floor(score / 5);
+        return {
+            gap: Math.max(155, 190 - level * 10),
+            speed: Math.min(3, 2.2 + level * 0.18),
+            level: level + 1
+        };
+    }
+
     function spawnPipe(ts) {
+        const { gap } = difficulty();
         const margin = 60;
-        const gapY = rand(margin + pipeGap / 2, H - margin - pipeGap / 2);
+        const minY = margin + gap / 2;
+        const maxY = H - margin - gap / 2;
+        const previousY = pipes.at(-1)?.gapY || H / 2;
+        const gapY = rand(Math.max(minY, previousY - 100), Math.min(maxY, previousY + 100));
         pipes.push({
             x: W + 40,
             gapY,
+            gap,
             scored: false
         });
         lastSpawn = ts;
@@ -145,7 +157,7 @@
     }
 
     function collide() {
-        const birdR = 16;
+        const birdR = 14;
         // ground / ceiling
         if (birdY + birdR >= H - 40) return true;
         if (birdY - birdR <= 0) return true;
@@ -153,8 +165,8 @@
         for (const p of pipes) {
             const px = p.x;
             if (birdX + birdR < px || birdX - birdR > px + pipeW) continue;
-            const topH = p.gapY - pipeGap / 2;
-            const botY = p.gapY + pipeGap / 2;
+            const topH = p.gapY - p.gap / 2;
+            const botY = p.gapY + p.gap / 2;
             if (birdY - birdR < topH || birdY + birdR > botY) return true;
         }
         return false;
@@ -171,7 +183,7 @@
         if (!lastSpawn || ts - lastSpawn >= spawnEvery) spawnPipe(ts);
 
         for (const p of pipes) {
-            p.x -= pipeSpeed * (dt / 16.67);
+            p.x -= difficulty().speed * (dt / 16.67);
             if (!p.scored && p.x + pipeW < birdX) {
                 p.scored = true;
                 score += 1;
@@ -180,6 +192,11 @@
                     writeBest(best);
                 }
                 setHud();
+                if (score % 5 === 0) {
+                    const lang = getLang();
+                    const tr = t(lang);
+                    setStatus(format(tr.flappyLevelUp || (lang === 'zh' ? '加速！第 {level} 阶段' : 'Speed up! Level {level}'), difficulty()));
+                }
             }
         }
         pipes = pipes.filter(p => p.x + pipeW > -80);
@@ -211,8 +228,8 @@
 
         // pipes
         for (const p of pipes) {
-            const topH = p.gapY - pipeGap / 2;
-            const botY = p.gapY + pipeGap / 2;
+            const topH = p.gapY - p.gap / 2;
+            const botY = p.gapY + p.gap / 2;
             ctx.fillStyle = isDark ? '#10b981' : '#00b894';
             ctx.fillRect(p.x, 0, pipeW, topH);
             ctx.fillRect(p.x, botY, pipeW, (H - 40) - botY);

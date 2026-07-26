@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gameverse-v14';
+const CACHE_NAME = 'gameverse-v16';
 
 const PRECACHE_URLS = [
     './',
@@ -8,6 +8,7 @@ const PRECACHE_URLS = [
     './game-page.css',
     './script.js',
     './translations.js',
+    './translations.js?v=15',
     './memory-game.js',
     './snake.html',
     './snake.js',
@@ -17,7 +18,7 @@ const PRECACHE_URLS = [
     './2048.css',
     './2048-anim.js',
     './flappy-bird.html',
-    './flappy-bird.js?v=14',
+    './flappy-bird.js?v=15',
     './solitaire.html',
     './solitaire.css',
     './solitaire.js',
