@@ -1,9 +1,9 @@
-const CACHE_NAME = 'gameverse-v11';
+const CACHE_NAME = 'gameverse-v13';
 
 const PRECACHE_URLS = [
     './',
     './index.html',
-    './styles.css',
+    './styles.css?v=13',
     './game-cards.css',
     './game-page.css',
     './script.js',

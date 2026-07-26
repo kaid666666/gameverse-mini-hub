@@ -516,7 +516,7 @@ body.dark-theme .share-btn {
     border-radius: var(--border-radius-lg); /* Larger radius */
     box-shadow: var(--shadow-strong); /* Stronger shadow */
     overflow: hidden;
-    max-width: 900px; /* Limit max width */
+    max-width: 760px;
     width: 100%;
     transition: transform var(--transition-std), box-shadow var(--transition-std);
 }
@@ -528,16 +528,16 @@ body.dark-theme .share-btn {
 
 
 .featured-game-card h3 {
-    padding: 1.5rem 2rem;
-    font-size: 1.8rem;
+    padding: 1rem 1.5rem;
+    font-size: 1.6rem;
     background: linear-gradient(45deg, var(--primary-color), var(--primary-light)); /* Match button gradient */
     color: white;
     text-align: center;
 }
 
 .game-preview {
-    padding: 2rem;
-    min-height: 350px; /* 确保预览区域有足够高度 */
+    padding: 1.25rem 1.5rem;
+    min-height: 0;
 }
 
 .memory-game {
@@ -549,8 +549,8 @@ body.dark-theme .share-btn {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 1.5rem; /* More space */
-    padding-bottom: 1rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
     border-bottom: 1px solid var(--light-grey);
 }
 
@@ -564,16 +564,16 @@ body.dark-theme .share-btn {
 .game-board {
     display: grid;
     grid-template-columns: repeat(4, 1fr); /* 固定4列 */
-    gap: 1rem;
-    margin-top: 1rem;
-    max-width: 500px; /* Limit board width */
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+    max-width: 400px;
     margin-left: auto;
     margin-right: auto;
     min-height: 300px; /* 确保游戏板有足够的高度 */
     width: 100%; /* 确保宽度充满容器 */
     background-color: rgba(108, 92, 231, 0.05); /* 更明显的背景色 */
     border-radius: var(--border-radius-md);
-    padding: 1rem;
+    padding: 0.75rem;
     border: 2px solid var(--primary-light); /* 添加边框 */
     box-shadow: var(--shadow-light); /* 添加阴影 */
     position: relative; /* 为加载指示器做准备 */
@@ -693,7 +693,7 @@ body.dark-theme .memory-card.matched .front-face {
 }
 
 .game-instructions {
-    padding: 1.5rem 2rem;
+    padding: 1rem 1.5rem;
     background-color: var(--light-bg);
     border-top: 1px solid var(--light-grey);
 }
