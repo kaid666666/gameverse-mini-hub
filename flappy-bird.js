@@ -290,7 +290,11 @@
     });
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === ' ' || e.code === 'Space') {
+        if (e.key === 'Enter' && gameOver) {
+            e.preventDefault();
+            reset();
+            flap();
+        } else if (e.key === ' ' || e.code === 'Space') {
             e.preventDefault();
             flap();
         } else if (e.key === 'p' || e.key === 'P') {
