@@ -98,6 +98,8 @@
     let hint = null; // { sourceId, target: {type, index} }
     let lastMovedCardId = null;
     let lastMove = null; // { type, cardId?, fromCol?, toCol?, revealed?, emptied? }
+    // Recent tableau moves used to prevent hinting an immediate undo cycle.
+    let recentTableauMoves = [];
     let winRecorded = false;
     let suppressClickUntil = 0;
 
@@ -1286,6 +1288,12 @@
                 revealed: willReveal,
                 emptied
             };
+            recentTableauMoves.push({
+                cardId: moved[0] ? moved[0].id : null,
+                fromCol,
+                toCol: col
+            });
+            if (recentTableauMoves.length > 6) recentTableauMoves.shift();
         }
         moves += 1;
         clearSelection();
@@ -1320,6 +1328,7 @@
         selection = null;
         hint = null;
         lastMovedCardId = null;
+        recentTableauMoves = [];
         foundations = [[], [], [], []];
         tableau = Array.from({ length: 7 }, () => []);
         waste = [];
@@ -1904,16 +1913,14 @@
                     if (canMoveToTableau(stack[0], to)) {
                         const bonus = revealBonusIfMoveFrom(from, idx);
                         const wouldEmpty = idx === 0 && pile.length === stack.length;
-                        const isReverse =
-                            lastMove &&
-                            lastMove.type === 'tableauToTableau' &&
-                            lastMove.cardId != null &&
-                            lastMove.cardId === stack[0].id &&
-                            lastMove.fromCol === to &&
-                            lastMove.toCol === from;
-                        // Avoid hinting zero-progress oscillations (move-back-and-forth) unless it reveals a face-down card
-                        // or creates an empty column (both are meaningful progress).
-                        if (isReverse && bonus === 0 && !wouldEmpty) continue;
+                        const isRecentReverse = recentTableauMoves.some(move =>
+                            move.cardId === stack[0].id &&
+                            move.fromCol === to &&
+                            move.toCol === from
+                        );
+                        // Avoid immediate undo cycles unless the move reveals
+                        // a face-down card or creates an empty column.
+                        if (isRecentReverse && bonus === 0 && !wouldEmpty) continue;
 
                         const toTop = top(tableau[to]);
                         const targetCardId = toTop && toTop.faceUp ? toTop.id : null;
