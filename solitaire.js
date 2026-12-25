@@ -1211,7 +1211,7 @@
             lastMovedCardId = card.id;
             lastMove = { type: 'tableauToFoundation', cardId: card.id, fromCol: selection.col };
             clearSelection();
-            setStatus('');
+            setStatus(checkWin() ? (tr.solitaireWin || (lang === 'zh' ? '恭喜通关！' : 'You win!')) : '');
             setHud();
             if (practice.active && practice.expected === 'moveADiamondToFoundation') advancePracticeStep();
             return true;
@@ -1230,7 +1230,7 @@
         lastMovedCardId = card.id;
         lastMove = { type: 'wasteToFoundation', cardId: card.id };
         clearSelection();
-        setStatus('');
+        setStatus(checkWin() ? (tr.solitaireWin || (lang === 'zh' ? '恭喜通关！' : 'You win!')) : '');
         setHud();
         if (practice.active && practice.expected === 'moveADiamondToFoundation') advancePracticeStep();
         return true;
