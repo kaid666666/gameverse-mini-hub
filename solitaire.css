@@ -15,7 +15,7 @@
     align-items: start;
 }
 
-@media (min-width: 920px) {
+@media (min-width: 1200px) {
     .sol-top {
         grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
     }
@@ -241,6 +241,34 @@ body.dark-theme .sol-black {
     max-width: var(--sol-card-max);
     height: auto;
     aspect-ratio: 86 / 120;
+}
+
+/* Browser zoom can make a narrow physical window report a wider CSS viewport.
+   Keep the upper board stacked until there is room for both groups. */
+@media (max-width: 1199px) {
+    .sol-top,
+    .sol-piles {
+        grid-template-columns: minmax(0, 1fr);
+        min-width: 0;
+    }
+
+    .sol-pile-row {
+        width: 100%;
+        min-width: 0;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        justify-content: flex-start;
+        padding-bottom: 0.25rem;
+    }
+
+    .sol-foundations {
+        align-items: flex-start;
+        min-width: 0;
+    }
+
+    .sol-area-label-right {
+        text-align: left;
+    }
 }
 
 .sol-msg {
