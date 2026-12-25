@@ -1352,15 +1352,6 @@
         winRecorded = false;
         undoBtn.disabled = true;
 
-        for (let col = 0; col < 7; col++) {
-            for (let i = 0; i <= col; i++) {
-                const card = stock.pop();
-                if (!card) continue;
-                card.faceUp = i === col;
-                tableau[col].push(card);
-            }
-        }
-
         setStatus(tr.solitaireReady || (lang === 'zh' ? '准备就绪' : 'Ready'));
         setHud();
         render();
