@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gameverse-v17';
+const CACHE_NAME = 'gameverse-v18';
 
 const PRECACHE_URLS = [
     './',
@@ -14,6 +14,9 @@ const PRECACHE_URLS = [
     './snake.js',
     './tic-tac-toe.html',
     './tic-tac-toe.js',
+    './gomoku.html',
+    './gomoku.css',
+    './gomoku.js',
     './2048.html',
     './2048.css',
     './2048-anim.js',

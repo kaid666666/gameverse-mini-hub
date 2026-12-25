@@ -1644,3 +1644,9 @@ body.dark-theme .game-thumb {
     position: relative; /* This is important for the ::before pseudo-element's positioning */
     /* ... other .game-board styles ... */
 }
+
+/* Gomoku preview */
+.gomoku-preview { background: linear-gradient(145deg,#dca65d,#b87838); display:grid; place-items:center; padding:1rem; }
+.gomoku-mini-board { width:78%; aspect-ratio:1; display:grid; grid-template-columns:repeat(5,1fr); gap:.18rem; padding:.45rem; background:#d9a05b; box-shadow:inset 0 0 0 1px rgba(75,45,20,.4); }
+.gomoku-mini-board i { display:grid; place-items:center; font-style:normal; font-size:clamp(.9rem,3vw,1.7rem); color:#18232b; text-shadow:0 2px 3px rgba(0,0,0,.25); }
+.gomoku-mini-board i:nth-child(even){color:#f7f8fa}

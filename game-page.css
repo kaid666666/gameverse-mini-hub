@@ -181,7 +181,7 @@ body.dark-theme .game-status {
 }
 
 /* Solitaire keeps instructions below the board at every zoom level. */
-.game-grid.solitaire-grid {
+.game-grid.solitaire-grid,`r`n.game-grid.gomoku-grid {
     grid-template-columns: minmax(0, 1fr) !important;
 }
 
