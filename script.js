@@ -14,7 +14,7 @@ if (shareButton) {
     shareButton.addEventListener('click', async () => {
         const lang = getCurrentLanguage();
         const messages = getTranslationsForLang(lang);
-        const url = 'https://dengkai666666.github.io/gameverse-mini-hub/';
+        const url = 'https://kaid666666.github.io/gameverse-mini-hub/';
         try {
             if (navigator.share) {
                 await navigator.share({ title: 'GameVerse', text: messages.shareDescription, url });

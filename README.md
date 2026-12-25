@@ -4,12 +4,12 @@
   <strong>English</strong> · <a href="README.zh-CN.md">简体中文</a>
 </p>
 
-[![Play GameVerse](https://img.shields.io/badge/PLAY-LIVE%20DEMO-6c5ce7?style=for-the-badge)](https://dengkai666666.github.io/gameverse-mini-hub/)
-[![GitHub stars](https://img.shields.io/github/stars/dengkai666666/gameverse-mini-hub?style=for-the-badge&logo=github)](https://github.com/dengkai666666/gameverse-mini-hub/stargazers)
+[![Play GameVerse](https://img.shields.io/badge/PLAY-LIVE%20DEMO-6c5ce7?style=for-the-badge)](https://kaid666666.github.io/gameverse-mini-hub/)
+[![GitHub stars](https://img.shields.io/github/stars/kaid666666/gameverse-mini-hub?style=for-the-badge&logo=github)](https://github.com/kaid666666/gameverse-mini-hub/stargazers)
 [![MIT License](https://img.shields.io/badge/LICENSE-MIT-007f7b?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <a href="https://dengkai666666.github.io/gameverse-mini-hub/"><strong>Live Demo</strong></a>
+  <a href="https://kaid666666.github.io/gameverse-mini-hub/"><strong>Live Demo</strong></a>
   ·
   <a href="CONTRIBUTING.md"><strong>Contributing</strong></a>
   ·
@@ -22,11 +22,11 @@ GameVerse is a polished, bilingual mini-game collection that runs entirely in th
 
 > 中文简介：GameVerse 是一个完全静态、无需后端的双语小游戏合集，针对手机触控、深浅主题、键盘操作和无障碍体验进行了优化。
 
-**Maintainer:** [@dengkai666666](https://github.com/dengkai666666)
+**Maintainer:** [@kaid666666](https://github.com/kaid666666)
 
 ## Play now
 
-**https://dengkai666666.github.io/gameverse-mini-hub/**
+**https://kaid666666.github.io/gameverse-mini-hub/**
 
 ## Games
 

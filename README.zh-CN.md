@@ -4,12 +4,12 @@
   <a href="README.md">English</a> · <strong>简体中文</strong>
 </p>
 
-[![在线游玩 GameVerse](https://img.shields.io/badge/在线游玩-LIVE%20DEMO-6c5ce7?style=for-the-badge)](https://dengkai666666.github.io/gameverse-mini-hub/)
-[![GitHub Stars](https://img.shields.io/github/stars/dengkai666666/gameverse-mini-hub?style=for-the-badge&logo=github)](https://github.com/dengkai666666/gameverse-mini-hub/stargazers)
+[![在线游玩 GameVerse](https://img.shields.io/badge/在线游玩-LIVE%20DEMO-6c5ce7?style=for-the-badge)](https://kaid666666.github.io/gameverse-mini-hub/)
+[![GitHub Stars](https://img.shields.io/github/stars/kaid666666/gameverse-mini-hub?style=for-the-badge&logo=github)](https://github.com/kaid666666/gameverse-mini-hub/stargazers)
 [![MIT 许可证](https://img.shields.io/badge/许可证-MIT-007f7b?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <a href="https://dengkai666666.github.io/gameverse-mini-hub/"><strong>在线试玩</strong></a>
+  <a href="https://kaid666666.github.io/gameverse-mini-hub/"><strong>在线试玩</strong></a>
   ·
   <a href="CONTRIBUTING.md"><strong>参与贡献</strong></a>
   ·
@@ -20,11 +20,11 @@
 
 GameVerse 是一个精心打磨的双语迷你游戏合集，完全运行在浏览器中。项目不需要后端、构建步骤、数据库或付费服务，仅使用静态 HTML、CSS 与 JavaScript，可部署在任意免费前端托管平台。
 
-**维护者：** [@dengkai666666](https://github.com/dengkai666666)
+**维护者：** [@kaid666666](https://github.com/kaid666666)
 
 ## 在线游玩
 
-**https://dengkai666666.github.io/gameverse-mini-hub/**
+**https://kaid666666.github.io/gameverse-mini-hub/**
 
 ## 游戏列表
 
