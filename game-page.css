@@ -7,7 +7,9 @@
 }
 
 .game-shell {
-    background: var(--light-card-bg);
+    background: rgba(255, 251, 242, 0.58);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(0, 0, 0, 0.06);
     border-radius: var(--border-radius-md);
     box-shadow: var(--shadow-strong);
@@ -15,7 +17,7 @@
 }
 
 body.dark-theme .game-shell {
-    background: var(--dark-card-bg);
+    background: rgba(30, 39, 46, 0.62);
     border-color: rgba(255, 255, 255, 0.08);
 }
 

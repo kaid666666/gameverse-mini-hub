@@ -549,7 +549,9 @@ body.dark-theme .share-btn {
 }
 
 .featured-game-card { /* Renamed from .featured-game */
-    background-color: var(--light-card-bg);
+    background: rgba(255, 251, 242, 0.64);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-radius: var(--border-radius-lg); /* Larger radius */
     box-shadow: var(--shadow-strong); /* Stronger shadow */
     overflow: hidden;
@@ -809,7 +811,9 @@ body.dark-theme .memory-result {
     padding: 1.1rem;
     border: 1px solid rgba(108, 92, 231, 0.14);
     border-radius: var(--border-radius-md);
-    background: var(--light-card-bg);
+    background: rgba(255, 251, 242, 0.64);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     box-shadow: var(--shadow-light);
 }
 
@@ -913,7 +917,9 @@ body.dark-theme .progress-achievement.unlocked {
 }
 
 .game-card {
-    background-color: var(--light-card-bg);
+    background: rgba(255, 251, 242, 0.64);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-radius: var(--border-radius-md);
     overflow: hidden;
     box-shadow: var(--shadow-light);
@@ -1262,7 +1268,7 @@ body.dark-theme .about-section {
 
 body.dark-theme .featured-game-card,
 body.dark-theme .game-card {
-    background-color: var(--dark-card-bg);
+    background: rgba(30, 39, 46, 0.68);
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2); /* Dark theme shadow */
 }
 body.dark-theme .featured-game-card:hover,
