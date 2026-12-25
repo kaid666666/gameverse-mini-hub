@@ -5,6 +5,7 @@
     gap: 1rem;
     --sol-card-w: clamp(64px, 10vw, 86px);
     --sol-card-max: 96px;
+    --sol-stack-step: clamp(28px, 3.6vw, 34px);
 }
 
 .sol-top {
@@ -222,7 +223,7 @@ body.dark-theme .sol-black {
 
 .sol-col {
     position: relative;
-    min-height: 420px;
+    min-height: calc(120px + 12 * var(--sol-stack-step));
 }
 
 .sol-col .sol-slot {
@@ -427,6 +428,7 @@ body.dark-theme .sol-tutorial-step {
 @media (max-width: 700px) {
     .sol-wrap {
         --sol-card-w: clamp(58px, 19vw, 70px);
+        --sol-stack-step: clamp(26px, 7vw, 30px);
         min-width: 0;
     }
 

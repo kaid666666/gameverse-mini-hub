@@ -1475,6 +1475,8 @@
             colEl.appendChild(slot);
 
             const pile = tableau[col];
+            const stackStep = parseFloat(getComputedStyle(colEl).getPropertyValue('--sol-stack-step')) || 30;
+            colEl.style.minHeight = `${120 + Math.max(0, pile.length - 1) * stackStep}px`;
             for (let i = 0; i < pile.length; i++) {
                 const card = pile[i];
                 const selected =
@@ -1485,7 +1487,7 @@
                 const hinted = hint && (hint.sourceId === card.id || hint.targetCardId === card.id);
                 const moved = lastMovedCardId === card.id;
                 const el = renderCard(card, { selected, hinted, moved });
-                el.style.top = `${i * 22}px`;
+                el.style.top = `${i * stackStep}px`;
                 el.dataset.col = String(col);
                 el.dataset.index = String(i);
                 colEl.appendChild(el);
