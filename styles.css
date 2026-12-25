@@ -537,7 +537,8 @@ body.dark-theme .share-btn {
 
 /* Featured Section */
 .featured-section {
-    background-color: var(--light-bg); /* Ensure background color */
+    background: rgba(255, 251, 242, 0.30);
+    backdrop-filter: blur(5px);
     padding-top: 3rem;
     border-top: var(--section-border);
 }
@@ -764,7 +765,8 @@ body.dark-theme .memory-result {
 /* About Section */
 .about-section {
     padding: 3rem 5%;
-    background-color: var(--light-card-bg);
+    background: rgba(255, 251, 242, 0.28);
+    backdrop-filter: blur(5px);
     border-top: var(--section-border);
 }
 
@@ -784,7 +786,8 @@ body.dark-theme .memory-result {
 /* Games Section */
 .games-section {
     padding: 3rem 5%;
-    background-color: var(--light-bg); /* Ensure background */
+    background: rgba(255, 251, 242, 0.30);
+    backdrop-filter: blur(5px);
     border-top: var(--section-border);
 }
 
@@ -1252,7 +1255,8 @@ body.dark-theme section:not(:first-child)::before {
 body.dark-theme .featured-section,
 body.dark-theme .games-section,
 body.dark-theme .about-section {
-    background-color: var(--dark-bg); /* Match body background */
+    background: rgba(30, 39, 46, 0.56);
+    backdrop-filter: blur(5px);
     border-top: var(--dark-section-border);
 }
 
