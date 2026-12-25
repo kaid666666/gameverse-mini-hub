@@ -58,9 +58,37 @@ body {
     font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', sans-serif;
     line-height: 1.7;
     color: var(--light-text);
-    background: var(--light-body-gradient); /* Use subtle gradient */
+    background: var(--light-body-gradient);
+    position: relative;
     transition: background-color var(--transition-std), color var(--transition-std);
     overflow-x: hidden; /* Prevent horizontal scroll */
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+        linear-gradient(120deg, rgba(255, 252, 244, .92), rgba(255, 246, 223, .68)),
+        url('assets/cozy-cat-room.jpg') center / cover no-repeat;
+    transform: scale(1.03);
+    transition: transform 800ms cubic-bezier(.2,.7,.2,1), filter 600ms ease;
+}
+
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(circle at 18% 18%, rgba(255,255,255,.62), transparent 34%),
+        radial-gradient(circle at 78% 72%, rgba(255,214,151,.18), transparent 38%);
+}
+
+body.cursor-glow::before {
+    transform: scale(1.05) translate(var(--bg-x, 0px), var(--bg-y, 0px));
 }
 
 a {
@@ -1130,9 +1158,20 @@ footer {
 /* Dark Theme */
 body.dark-theme {
     --grey-color: #b2bec3;
-    background: var(--dark-body-gradient); /* Use dark gradient */
+    background: var(--dark-body-gradient);
     color: var(--dark-text);
     --typewriter-caret-color: var(--primary-light); /* Typewriter caret color for dark theme */
+}
+
+body.dark-theme::before {
+    background:
+        linear-gradient(120deg, rgba(28, 35, 36, .88), rgba(52, 45, 36, .78)),
+        url('assets/cozy-cat-room.jpg') center / cover no-repeat;
+    filter: saturate(.78) brightness(.66);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before { transition: none; }
 }
 
 body.dark-theme a:hover {

@@ -10,6 +10,21 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
 
+// Gentle pointer parallax; disabled for touch and reduced-motion users.
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && matchMedia('(pointer: fine)').matches) {
+    let raf = 0;
+    window.addEventListener('pointermove', event => {
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+            raf = 0;
+            document.body.style.setProperty('--bg-x', `${(event.clientX / innerWidth - .5) * 10}px`);
+            document.body.style.setProperty('--bg-y', `${(event.clientY / innerHeight - .5) * 8}px`);
+            document.body.classList.add('cursor-glow');
+        });
+    }, { passive: true });
+    window.addEventListener('pointerleave', () => document.body.classList.remove('cursor-glow'));
+}
+
 if (shareButton) {
     shareButton.addEventListener('click', async () => {
         const lang = getCurrentLanguage();
