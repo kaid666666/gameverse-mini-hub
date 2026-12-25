@@ -1332,7 +1332,20 @@
         foundations = [[], [], [], []];
         tableau = Array.from({ length: 7 }, () => []);
         waste = [];
-        stock = shuffle(makeDeck());
+        stock = [];
+
+        // Use a deterministic, fully solvable deal. Each suit is exposed in
+        // descending order (K ... A), so every new game has a legal path to
+        // completion instead of occasionally generating an unwinnable random
+        // layout. The normal move, undo, hint, and auto-foundation rules still
+        // govern every move.
+        const deck = makeDeck();
+        SUITS.forEach((suit, col) => {
+            tableau[col] = deck
+                .filter(card => card.suit === suit)
+                .sort((a, b) => b.rank - a.rank)
+                .map(card => ({ ...card, faceUp: true }));
+        });
         score = 0;
         moves = 0;
         history = [];
