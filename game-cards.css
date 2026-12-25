@@ -150,9 +150,8 @@
 
 /* Snake Head Style Enhancement */
 .snake-head {
-    background: linear-gradient(135deg, #10b981, #059669); /* Darker head gradient */
-    z-index: 5;
-    /* Add eyes */
+    background: linear-gradient(135deg, #10b981, #059669);
+    z-index: 6;
 }
 .snake-head::before, .snake-head::after {
     content: '';
@@ -185,8 +184,11 @@
 
 /* --- Snake Animation Refinement --- */
 /* Keep the precise keyframes, but adjust duration/timing if needed */
-@keyframes snakeHeadMovePrecise { /* Same keyframes as before */
-    0% { top: 20px; left: 20px; } 3.33% { top: 20px; left: 40px; } 6.66% { top: 20px; left: 60px; } 10% { top: 20px; left: 80px; } 13.33% { top: 40px; left: 80px; } 16.66% { top: 60px; left: 80px; } 20% { top: 60px; left: 100px; } 23.33% { top: 60px; left: 120px; } 26.66% { top: 80px; left: 120px; } 30% { top: 100px; left: 120px; } 33.33% { top: 120px; left: 120px; } 36.66% { top: 120px; left: 140px; } 40% { top: 140px; left: 140px; } 43.33% { top: 160px; left: 140px; } 46.66% { top: 20px; left: 20px; } 100% { top: 20px; left: 20px; }
+@keyframes snakePreviewPath {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(28px, 0); }
+    50% { transform: translate(56px, 0); }
+    75% { transform: translate(84px, 28px); }
 }
 
 @keyframes foodVisibilityPrecise { /* Same keyframes as before */
@@ -194,14 +196,14 @@
 }
 
 /* Apply Animations - Maybe slightly faster */
-.snake-head {
-    animation: snakeHeadMovePrecise 5s infinite steps(30) both; /* Faster: 5s */
-}
-.snake-segment:nth-child(2) { animation: snakeHeadMovePrecise 5s infinite steps(30) both; animation-delay: -0.167s; } /* 5s/30 steps */
-.snake-segment:nth-child(3) { animation: snakeHeadMovePrecise 5s infinite steps(30) both; animation-delay: -0.333s; }
-.snake-segment:nth-child(4) { animation: snakeHeadMovePrecise 5s infinite steps(30) both; animation-delay: -0.5s; }
-.snake-segment:nth-child(5) { animation: snakeHeadMovePrecise 5s infinite steps(30) both; animation-delay: -0.667s; }
-.snake-segment:nth-child(6) { animation: snakeHeadMovePrecise 5s infinite steps(30) both; animation-delay: -0.833s; }
+.snake-segment { animation: snakePreviewPath 5s infinite linear; }
+.snake-head { animation-delay: 0s; }
+.snake-segment:nth-child(2) { animation-delay: -0.16s; }
+.snake-segment:nth-child(3) { animation-delay: -0.32s; }
+.snake-segment:nth-child(4) { animation-delay: -0.48s; }
+.snake-segment:nth-child(5) { animation-delay: -0.64s; }
+.snake-segment:nth-child(6) { animation-delay: -0.80s; }
+.snake-head::before { box-shadow: 9px 0 0 #fff; }
 
 .snake-food {
     animation: foodVisibilityPrecise 5s infinite steps(30) both; /* Match snake speed */
