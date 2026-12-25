@@ -30,6 +30,7 @@
     let birdV = 0;
 
     let pipes = [];
+    let particles = [];
     let lastSpawn = 0;
     let lastTs = 0;
 
@@ -119,6 +120,7 @@
         birdY = H / 2;
         birdV = 0;
         pipes = [];
+        particles = [];
         lastSpawn = 0;
         lastTs = 0;
         setHud();
@@ -211,88 +213,52 @@
         }
     }
 
+    function drawCloud(x, y, scale, color) {
+        ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(0, 12, 22, 0, Math.PI * 2); ctx.arc(25, 4, 30, 0, Math.PI * 2);
+        ctx.arc(58, 14, 20, 0, Math.PI * 2); ctx.roundRect(-18, 12, 92, 25, 12); ctx.fill(); ctx.restore();
+    }
+
     function draw() {
         const isDark = document.body.classList.contains('dark-theme');
         ctx.clearRect(0, 0, W, H);
-
-        // sky
         const sky = ctx.createLinearGradient(0, 0, 0, H);
-        sky.addColorStop(0, isDark ? '#2c3e50' : '#74b9ff');
-        sky.addColorStop(1, isDark ? '#34495e' : '#a29bfe');
-        ctx.fillStyle = sky;
-        ctx.fillRect(0, 0, W, H);
-
-        // ground
-        ctx.fillStyle = isDark ? '#2d3436' : '#55efc4';
-        ctx.fillRect(0, H - 40, W, 40);
-
-        // pipes
+        sky.addColorStop(0, isDark ? '#172554' : '#72c9ff');
+        sky.addColorStop(.55, isDark ? '#334155' : '#c8e9ff');
+        sky.addColorStop(1, isDark ? '#475569' : '#ffe5a8');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = isDark ? 'rgba(255,255,255,.13)' : 'rgba(255,255,255,.72)';
+        ctx.beginPath(); ctx.arc(W - 105, 105, 38, 0, Math.PI * 2); ctx.fill();
+        drawCloud(90, 110, .65, isDark ? 'rgba(226,232,240,.16)' : 'rgba(255,255,255,.58)');
+        drawCloud(350, 210, .45, isDark ? 'rgba(226,232,240,.12)' : 'rgba(255,255,255,.42)');
+        // layered hills
+        ctx.fillStyle = isDark ? '#1e3a3a' : '#92d6a1'; ctx.beginPath(); ctx.moveTo(0,H-100);
+        ctx.quadraticCurveTo(100,H-190,220,H-105);ctx.quadraticCurveTo(330,H-215,480,H-105);ctx.lineTo(W,H-40);ctx.lineTo(0,H-40);ctx.fill();
+        ctx.fillStyle = isDark ? '#173b35' : '#5fbd77'; ctx.beginPath();ctx.moveTo(0,H-65);ctx.quadraticCurveTo(140,H-145,280,H-60);ctx.quadraticCurveTo(390,H-135,520,H-55);ctx.lineTo(W,H-40);ctx.lineTo(0,H-40);ctx.fill();
+        // pipes with caps, shading, and highlights
         for (const p of pipes) {
-            const topH = p.gapY - p.gap / 2;
-            const botY = p.gapY + p.gap / 2;
-            ctx.fillStyle = isDark ? '#10b981' : '#00b894';
-            ctx.fillRect(p.x, 0, pipeW, topH);
-            ctx.fillRect(p.x, botY, pipeW, (H - 40) - botY);
-            // pipe lip
-            ctx.fillStyle = isDark ? 'rgba(0,0,0,0.18)' : 'rgba(0,0,0,0.10)';
-            ctx.fillRect(p.x - 4, topH - 12, pipeW + 8, 12);
-            ctx.fillRect(p.x - 4, botY, pipeW + 8, 12);
+            const topH = p.gapY - p.gap / 2, botY = p.gapY + p.gap / 2;
+            const pipe = ctx.createLinearGradient(p.x, 0, p.x + pipeW, 0);
+            pipe.addColorStop(0, isDark ? '#167c63' : '#168f63'); pipe.addColorStop(.32, isDark ? '#45d6a5' : '#49d18e'); pipe.addColorStop(1, isDark ? '#0b4f43' : '#08724f');
+            ctx.fillStyle = pipe; ctx.fillRect(p.x, 0, pipeW, topH); ctx.fillRect(p.x, botY, pipeW, H - 40 - botY);
+            ctx.fillStyle = isDark ? '#72f1bf' : '#a5f3c6'; ctx.fillRect(p.x + 10, 0, 6, Math.max(0, topH - 14)); ctx.fillRect(p.x + 10, botY + 14, 6, Math.max(0, H - 54 - botY));
+            ctx.fillStyle = isDark ? '#0d5c4d' : '#0b7653'; ctx.fillRect(p.x - 7, topH - 15, pipeW + 14, 15); ctx.fillRect(p.x - 7, botY, pipeW + 14, 15);
         }
-
-        // bird
-        const birdR = 16;
-        ctx.save();
-        ctx.translate(birdX, birdY);
-        ctx.rotate(Math.max(-0.35, Math.min(0.55, birdV / 14)));
-        ctx.fillStyle = '#fdcb6e';
-        ctx.beginPath();
-        ctx.arc(0, 0, birdR, 0, Math.PI * 2);
-        ctx.fill();
-        // eye
-        ctx.fillStyle = '#2d3436';
-        ctx.beginPath();
-        ctx.arc(6, -5, 3, 0, Math.PI * 2);
-        ctx.fill();
-        // beak
-        ctx.fillStyle = '#e17055';
-        ctx.beginPath();
-        ctx.moveTo(12, 2);
-        ctx.lineTo(24, 6);
-        ctx.lineTo(12, 10);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-
-        // score text
-        ctx.fillStyle = isDark ? '#ffffff' : 'rgba(0,0,0,0.72)';
-        ctx.font = '700 28px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
-        ctx.fillText(String(score), W / 2, 14);
-
-        if (!running && !gameOver) {
-            ctx.fillStyle = 'rgba(0,0,0,0.22)';
-            ctx.fillRect(0, 0, W, H);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '700 22px system-ui, sans-serif';
-            const lang = getLang();
-            const tr = t(lang);
-            ctx.fillText(tr.flappyTapToStart || (lang === 'zh' ? '点击/空格开始' : 'Click/Space to start'), W / 2, H / 2 - 10);
-        }
-
-        if (gameOver) {
-            ctx.fillStyle = 'rgba(0,0,0,0.35)';
-            ctx.fillRect(0, 0, W, H);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '700 28px system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            const lang = getLang();
-            const tr = t(lang);
-            ctx.fillText(tr.gameOver || (lang === 'zh' ? '游戏结束' : 'Game Over'), W / 2, H / 2 - 16);
-            ctx.font = '600 18px system-ui, sans-serif';
-            ctx.fillText(tr.flappyRestartHint || (lang === 'zh' ? '点击新游戏重新开始' : 'Press New Game to restart'), W / 2, H / 2 + 18);
-        }
+        // animated dust/bird trail
+        if (running && !paused) particles.push({x:birdX-18,y:birdY+6,life:1});
+        particles = particles.filter(p=>{p.x-=1.4;p.life-=.06;return p.life>0;});
+        particles.forEach(p=>{ctx.fillStyle=`rgba(255,255,255,${p.life*.45})`;ctx.beginPath();ctx.arc(p.x,p.y,3*p.life,0,Math.PI*2);ctx.fill();});
+        // bird with wing, belly, eye, beak, and tail
+        ctx.save(); ctx.translate(birdX,birdY); ctx.rotate(Math.max(-.45,Math.min(.6,birdV/14)));
+        ctx.fillStyle='#f6b93b';ctx.beginPath();ctx.moveTo(-13,3);ctx.lineTo(-27,0);ctx.lineTo(-14,12);ctx.closePath();ctx.fill();
+        ctx.fillStyle='#f9ca65';ctx.beginPath();ctx.ellipse(0,0,18,15,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#ffeaa7';ctx.beginPath();ctx.ellipse(-3,5,10,8,0,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#e1a12e';ctx.beginPath();ctx.ellipse(-3,6+Math.sin(performance.now()/90)*2,11,5,-.2,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(7,-6,6,0,Math.PI*2);ctx.fill();ctx.fillStyle='#263238';ctx.beginPath();ctx.arc(9,-6,2.5,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='#e17055';ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(29,5);ctx.lineTo(15,10);ctx.closePath();ctx.fill();ctx.restore();
+        ctx.fillStyle=isDark?'#fff':'rgba(24,39,60,.85)';ctx.font='800 30px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillText(String(score),W/2,16);
+        if (!running&&!gameOver) {ctx.fillStyle='rgba(15,23,42,.25)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='800 22px system-ui,sans-serif';const tr=t(getLang());ctx.fillText(tr.flappyTapToStart||(getLang()==='zh'?'点击/空格开始':'Click/Space to start'),W/2,H/2-10);}
+        if (gameOver) {ctx.fillStyle='rgba(15,23,42,.42)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='800 30px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';const tr=t(getLang());ctx.fillText(tr.gameOver||(getLang()==='zh'?'游戏结束':'Game Over'),W/2,H/2-16);ctx.font='600 18px system-ui,sans-serif';ctx.fillText(tr.flappyRestartHint||(getLang()==='zh'?'点击新游戏重新开始':'Press New Game to restart'),W/2,H/2+22);}
     }
 
     function loop(ts) {
