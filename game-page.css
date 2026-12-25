@@ -180,6 +180,11 @@ body.dark-theme .game-status {
     gap: 1.5rem;
 }
 
+/* Solitaire keeps instructions below the board at every zoom level. */
+.game-grid.solitaire-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+}
+
 @media (min-width: 1200px) {
     .game-grid.two-col {
         grid-template-columns: 1fr 360px;

@@ -10,7 +10,7 @@
 
 .sol-top {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     align-items: start;
 }
@@ -23,7 +23,7 @@
 
 .sol-piles {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: 1rem;
     min-width: 0;
 }
