@@ -547,6 +547,21 @@
     right: 5px;
     font-size: 1.5rem; /* Larger suit */
 }
+.card-stack.face-up {
+    background: linear-gradient(145deg, #ffffff, #f1f3f5);
+}
+.card-stack.face-down {
+    background: linear-gradient(145deg, #8e86e1, #5a4db0);
+    border-color: rgba(255, 255, 255, 0.72);
+}
+.card-stack.face-down::before {
+    content: '';
+    position: absolute;
+    inset: 7px;
+    border: 1px solid rgba(255,255,255,.58);
+    border-radius: 5px;
+    background: repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 2px, transparent 2px 6px);
+}
 .card-stack.red { color: #d63031; }
 .card-stack.black { color: #2d3436; }
 
@@ -559,10 +574,7 @@
 .stack-5 { bottom: 18%; left: 50%; transform: rotate(-4deg); z-index: 1;} /* Bring forward */
 
 /* Add content to some cards */
-.stack-1 { background: white; } /* Make top card face up */
-.stack-1::before, .stack-1::after { display: none; } /* Hide backs */
-.stack-1.red::before { content: 'A'; position: absolute; top: 5px; left: 5px; font-size: 1rem; }
-.stack-1.red::after { content: '\2665'; position: absolute; bottom: 5px; right: 5px; font-size: 1.2rem; }
+.stack-1::before, .stack-1::after { display: none; }
 
 
 /* --- Dark Theme Adjustments for Previews --- */
