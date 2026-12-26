@@ -6,6 +6,27 @@ const languageSelector = document.getElementById('language-selector'); // Get la
 const shareButton = document.querySelector('.share-btn');
 const shareStatus = document.getElementById('share-status');
 
+// Make each game card a generous, keyboard-accessible launch surface while
+// keeping its explicit CTA as the primary semantic link.
+document.querySelectorAll('.games-grid .game-card').forEach(card => {
+    const link = card.querySelector('.play-btn');
+    if (!link) return;
+    const href = link.getAttribute('href');
+    card.dataset.gameLink = href;
+    card.setAttribute('role', 'link');
+    card.setAttribute('tabindex', '0');
+    const open = () => { window.location.href = href; };
+    card.addEventListener('click', event => {
+        if (!event.target.closest('a,button,input,select')) open();
+    });
+    card.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            open();
+        }
+    });
+});
+
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }

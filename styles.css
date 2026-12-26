@@ -922,6 +922,21 @@ body.dark-theme .progress-achievement.unlocked {
     margin-inline: auto;
 }
 
+.games-section .section-header,
+.games-section .category-filter {
+    max-width: 1240px;
+    margin-inline: auto;
+}
+
+.games-section .section-header {
+    text-align: left;
+    margin-bottom: 1.35rem;
+}
+
+.games-section .section-header p {
+    margin-inline: 0;
+}
+
 .game-card {
     background: var(--surface-warm-strong);
     border: 1px solid var(--surface-border);
@@ -931,6 +946,13 @@ body.dark-theme .progress-achievement.unlocked {
     transition: var(--transition-std);
     display: flex; /* Use flexbox for better control */
     flex-direction: column; /* Stack thumb and info vertically */
+    cursor: pointer;
+    min-height: 100%;
+}
+
+.game-card:focus-visible {
+    outline: 3px solid var(--secondary-color);
+    outline-offset: 5px;
 }
 
 .game-card:hover {
@@ -1028,6 +1050,16 @@ body.dark-theme .progress-achievement.unlocked {
     color: var(--light-text);
     font-size: 1.25rem; /* Slightly smaller title */
     font-weight: 750;
+}
+
+.game-card .game-info h3::after {
+    content: '↗';
+    display: inline-block;
+    margin-left: .45rem;
+    color: var(--primary-color);
+    font-size: .85em;
+    opacity: .65;
+    transform: translateY(-.08em);
 }
 
 .game-meta {
