@@ -1,14 +1,13 @@
-/* game-cards.css - Enhanced Game Preview Styles */
+/* ==========================================================================
+   game-cards.css — Museum-Grade Unified Studio Game Preview Artworks
+   ========================================================================== */
 
-/* --- General Preview Styles --- */
 .game-thumb {
-    /* Ensure aspect ratio is maintained and overflow is hidden */
     width: 100%;
-    aspect-ratio: 16 / 10; /* Slightly wider aspect ratio */
-    border-radius: var(--border-radius-md); /* Match card radius */
+    aspect-ratio: 16 / 10;
     overflow: hidden;
-    position: relative; /* For absolute positioning inside */
-    background-color: var(--light-grey); /* Fallback background */
+    position: relative;
+    background-color: #161920;
 }
 
 .memory-preview,
@@ -16,114 +15,89 @@
 .tictactoe-preview,
 .flappy-preview,
 .game-2048-preview,
-.solitaire-preview {
+.solitaire-preview,
+.gomoku-preview,
+.platformer-preview {
     width: 100%;
     height: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
-    position: relative; /* For internal absolute elements */
-    overflow: hidden; /* Clip contents */
-    border-radius: inherit; /* Inherit border radius */
-    transition: transform var(--transition-std); /* Add transition for potential hover effects */
+    position: relative;
+    overflow: hidden;
 }
 
-/* Add a subtle inner shadow for depth */
+/* Subtle architectural vignette frame */
 .game-thumb::after {
     content: '';
     position: absolute;
-    inset: 0; /* Cover the entire area */
-    border-radius: inherit;
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.08); /* Subtle inner shadow */
-    pointer-events: none; /* Allow clicks through */
-    z-index: 1; /* Above background, below overlay */
+    inset: 0;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+    pointer-events: none;
+    z-index: 2;
 }
 
-/* --- Memory Game Preview Enhancement --- */
+/* --- 01. Memory Matrix Preview --- */
 .memory-preview {
-    /* Use a more vibrant gradient */
-    background: linear-gradient(135deg, var(--primary-light), var(--secondary-color));
-    padding: 15px; /* Slightly less padding */
+    background: #171b22;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+    background-size: 14px 14px;
+    padding: 18px 22px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px; /* Reduced gap */
-    transform-style: preserve-3d; /* Enable 3D transforms for children */
-    perspective: 800px; /* Add perspective */
+    gap: 10px;
+    perspective: 700px;
 }
 
 .preview-card {
     aspect-ratio: 1;
     width: 100%;
-    background: transparent; /* Remove background, faces provide color */
-    border-radius: var(--border-radius-sm);
     position: relative;
     transform-style: preserve-3d;
-    transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); /* Smoother flip */
-    animation: memoryCardAppear 0.5s ease-out backwards; /* Entrance animation */
-    animation-delay: calc(var(--card-index) * 0.1s); /* Stagger appearance */
-    transform: rotateY(180deg); /* Start flipped to back */
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: rotateY(180deg);
 }
-/* Add index for animation delay */
-.memory-preview .preview-card:nth-child(1) { --card-index: 0; }
-.memory-preview .preview-card:nth-child(2) { --card-index: 1; }
-.memory-preview .preview-card:nth-child(3) { --card-index: 2; }
 
-/* Hover effect on the container */
+.memory-preview .preview-card:nth-child(2) {
+    transform: rotateY(0deg);
+}
+
 .game-card:hover .memory-preview .preview-card {
-    transform: rotateY(0deg) rotateZ(calc(var(--card-index) * 5deg - 5deg)) scale(1.05); /* Flip to front on hover with slight rotation/scale */
+    transform: rotateY(0deg);
 }
 
 .card-face {
     position: absolute;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     backface-visibility: hidden;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: clamp(1.2rem, 4vw, 1.8rem); /* Responsive font size */
-    border-radius: inherit;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    font-weight: 800;
+    border-radius: 8px;
 }
 
 .card-back {
-    /* Use a slightly darker gradient for the back */
-    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-    color: white;
-    /* transform: rotateY(0deg); Already default */
+    background: #232833;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: rgba(242, 238, 230, 0.35);
 }
-.card-back::before { /* Subtle pattern */
-    content: '?';
-    font-weight: bold;
-    opacity: 0.8;
-}
-
 
 .card-front {
-    background: white;
-    color: var(--primary-color);
+    background: #faf8f3;
+    color: #d64222;
+    border: 1px solid rgba(214, 66, 34, 0.45);
     transform: rotateY(180deg);
-    font-weight: 600;
 }
 
-@keyframes memoryCardAppear {
-    from { opacity: 0; transform: rotateY(180deg) scale(0.5); }
-    to { opacity: 1; transform: rotateY(180deg) scale(1); }
-}
-
-
-/* --- Snake Game Preview Enhancement --- */
+/* --- 02. Vector Snake Preview (Exact 22-cell 90deg grid loop) --- */
 .snake-preview {
-    background-color: #1c252f;
-    padding: 0;
-    position: relative;
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background-color: #141820;
     background-image:
-        linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
     background-size: 20px 20px;
     background-position: center;
 }
@@ -132,20 +106,17 @@
     display: none;
 }
 
-/* Exact 11x6 (220x120px) 20px-grid stage centered inside the preview card */
 .snake-container {
     position: relative;
     width: 220px;
     height: 120px;
-    margin-bottom: 14px;
     background-image:
         linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
     background-size: 20px 20px;
-    border-radius: 8px;
+    border-radius: 6px;
 }
 
-/* Snake segments strictly aligned to 20px grid cells */
 .snake-segment {
     position: absolute;
     top: 0;
@@ -153,23 +124,21 @@
     width: 18px;
     height: 18px;
     margin: 1px;
-    border-radius: 5px;
-    background: linear-gradient(135deg, #34d399, #10b981);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 4px rgba(0, 0, 0, 0.28);
+    border-radius: 4px;
+    background: linear-gradient(135deg, #2fb895, #147a63);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 4px rgba(0, 0, 0, 0.3);
     will-change: transform;
     animation: snakePreviewPath 4.4s linear infinite;
 }
 
-/* Head leads the chain and rotates crisply 90deg at each corner */
 .snake-head {
-    background: linear-gradient(135deg, #2dd4bf, #0d9488);
-    border-radius: 6px;
+    background: linear-gradient(135deg, #43d6b0, #178c72);
+    border-radius: 5px;
     z-index: 6;
     animation: snakeHeadPath 4.4s linear infinite;
     animation-delay: -1.00s;
 }
 
-/* Two forward-facing eyes on the front edge (right side at 0deg) */
 .snake-head::before,
 .snake-head::after {
     content: '';
@@ -177,7 +146,7 @@
     right: 3px;
     width: 4px;
     height: 4px;
-    background: #ffffff;
+    background: #faf8f3;
     border-radius: 50%;
     box-shadow: inset -1px 0 0 #0f172a;
 }
@@ -185,14 +154,12 @@
 .snake-head::before { top: 3px; }
 .snake-head::after { bottom: 3px; }
 
-/* Trailing body segments spaced exactly 1 cell (20px = 0.20s) apart */
 .snake-segment:nth-child(2) { animation-delay: -0.80s; z-index: 5; }
-.snake-segment:nth-child(3) { animation-delay: -0.60s; z-index: 4; opacity: 0.96; }
-.snake-segment:nth-child(4) { animation-delay: -0.40s; z-index: 3; opacity: 0.92; }
-.snake-segment:nth-child(5) { animation-delay: -0.20s; z-index: 2; opacity: 0.87; }
-.snake-segment:nth-child(6) { animation-delay: 0s; z-index: 1; opacity: 0.80; border-radius: 6px; }
+.snake-segment:nth-child(3) { animation-delay: -0.60s; z-index: 4; opacity: 0.95; }
+.snake-segment:nth-child(4) { animation-delay: -0.40s; z-index: 3; opacity: 0.90; }
+.snake-segment:nth-child(5) { animation-delay: -0.20s; z-index: 2; opacity: 0.84; }
+.snake-segment:nth-child(6) { animation-delay: 0s; z-index: 1; opacity: 0.76; border-radius: 6px; }
 
-/* Berry placed directly on top track cell (140px, 20px) and synced with head phase */
 .snake-food {
     position: absolute;
     top: 22px;
@@ -200,14 +167,13 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, #ffd6df, #ff4757 62%, #c0392b 100%);
-    box-shadow: 0 0 10px rgba(255, 71, 87, 0.65);
+    background: radial-gradient(circle at 35% 30%, #ffd2c4, #eb5a38 62%, #a82e14 100%);
+    box-shadow: 0 0 10px rgba(235, 90, 56, 0.65);
     z-index: 3;
     animation: snakeFoodSync 4.4s linear infinite;
     animation-delay: -1.00s;
 }
 
-/* Closed 22-cell rectangle: 8 right (36.36%), 3 down (50%), 8 left (86.36%), 3 up (100%) */
 @keyframes snakePreviewPath {
     0%       { transform: translate(20px, 20px); }
     36.3636% { transform: translate(180px, 20px); }
@@ -228,7 +194,6 @@
     100%     { transform: translate(20px, 20px) rotate(360deg); }
 }
 
-/* Head reaches cell (140, 20) at 6/22 = 27.27% -> berry disappears on eat, respawns on return leg */
 @keyframes snakeFoodSync {
     0%, 25.5% { opacity: 1; transform: scale(1); }
     13%       { opacity: 1; transform: scale(1.12); }
@@ -238,480 +203,266 @@
     80%, 100% { opacity: 1; transform: scale(1); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .snake-segment,
-    .snake-head,
-    .snake-food {
-        animation-play-state: paused;
-    }
-}
-
-
-/* --- Tic Tac Toe Preview Enhancement --- */
+/* --- 03. Tic-Tac-Toe Architectural Grid Preview --- */
 .tictactoe-preview {
-    /* Use a subtle pattern or texture */
-    background-color: #e0e0e0; /* Light grey background */
-    background-image: linear-gradient(45deg, #f0f0f0 25%, transparent 25%, transparent 75%, #f0f0f0 75%, #f0f0f0),
-                      linear-gradient(-45deg, #f0f0f0 25%, transparent 25%, transparent 75%, #f0f0f0 75%, #f0f0f0);
-    background-size: 20px 20px;
-    padding: 20px;
-    display: flex; /* Center the grid */
-    justify-content: center;
-    align-items: center;
+    background: #1b1e25;
+    padding: 16px;
 }
 
 .tictactoe-grid {
-    width: 80%; /* Relative width */
-    max-width: 180px;
+    width: 68%;
+    max-width: 152px;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 8px; /* Reduced gap */
+    gap: 6px;
     aspect-ratio: 1;
-    background-color: rgba(255, 255, 255, 0.5); /* Semi-transparent white background for grid */
-    padding: 8px;
-    border-radius: var(--border-radius-md);
-    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    background: rgba(255, 255, 255, 0.05);
+    padding: 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .tictactoe-cell {
-    background: white; /* Solid white cells */
-    border-radius: var(--border-radius-sm);
+    background: #252a35;
+    border-radius: 6px;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-size: clamp(1.8rem, 8vw, 2.5rem); /* Responsive font size */
-    color: var(--primary-dark); /* Darker symbol color */
-    font-weight: bold;
+    font-family: var(--font-mono);
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: #eb5a38;
     aspect-ratio: 1;
-    transition: transform var(--transition-fast), background-color var(--transition-fast);
-    cursor: default; /* Indicate non-interactive */
-}
-.tictactoe-cell:hover { /* Subtle hover effect */
-    transform: scale(1.05);
-    background-color: #f8f9fa;
 }
 
-/* Add animation for placing X and O */
-.tictactoe-cell:nth-child(1) { animation: placeSymbol 0.3s ease-out 0.2s backwards; }
-.tictactoe-cell:nth-child(2) { animation: placeSymbol 0.3s ease-out 0.5s backwards; }
-.tictactoe-cell:nth-child(3) { animation: placeSymbol 0.3s ease-out 0.8s backwards; }
-.tictactoe-cell:nth-child(4) { animation: placeSymbol 0.3s ease-out 1.1s backwards; }
-/* ... and so on for other cells if needed */
-
-@keyframes placeSymbol {
-    from { transform: scale(0.5); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
+.tictactoe-cell:nth-child(even) {
+    color: #3cc7a6;
 }
 
-
-/* --- Flappy Bird Preview Enhancement --- */
+/* --- 04. Flappy Twilight Silhouette Preview --- */
 .flappy-preview {
-    /* More vibrant sky gradient */
-    background: linear-gradient(to bottom, #87CEFA 0%, #B0E0E6 60%, #98FB98 60%, #90EE90 100%);
-    padding: 0; /* Remove padding, use absolute positioning */
-    position: relative; /* Ensure positioning context */
-    overflow: hidden; /* Hide overflowing elements */
+    background: linear-gradient(180deg, #1b2842 0%, #395075 56%, #d99b66 84%, #2a473c 84%, #1e332c 100%);
+    padding: 0;
 }
 
-/* Bird Enhancement */
 .bird {
-    width: 45px; /* Slightly larger bird */
-    height: 35px;
+    width: 34px;
+    height: 26px;
     position: absolute;
-    left: 25%; /* Start further left */
-    top: 45%;
-    transform-origin: center;
-    z-index: 10; /* Ensure bird is above pipes */
-    animation: flyUpDown 1.5s infinite ease-in-out; /* Smoother up/down motion */
+    left: 26%;
+    top: 42%;
+    z-index: 10;
+    animation: flyUpDown 1.6s infinite ease-in-out;
 }
 
-.bird::before { /* Body */
+.bird::before {
     content: '';
     position: absolute;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(45deg, #FFEC8B, #FFD700); /* Brighter yellow */
-    border-radius: 50% 60% 50% 40%;
-    box-shadow: inset -3px -3px 5px rgba(218, 165, 32, 0.5); /* More defined shadow */
+    inset: 0;
+    background: linear-gradient(135deg, #ffe28a, #e5a336);
+    border-radius: 52% 60% 50% 42%;
+    box-shadow: 0 4px 10px rgba(10, 16, 28, 0.35);
 }
-.bird::after { /* Eye */
+
+.bird::after {
     content: '';
     position: absolute;
-    width: 7px;
-    height: 7px;
-    background: #333;
+    width: 5px;
+    height: 5px;
+    background: #141820;
     border-radius: 50%;
-    top: 10px;
-    left: 28px;
-    border: 2px solid white; /* White border */
-    box-shadow: 0 0 3px rgba(0,0,0,0.5);
+    top: 7px;
+    left: 22px;
+    box-shadow: 0 0 0 2px #faf8f3;
 }
+
 .bird-beak {
     position: absolute;
-    width: 14px; /* Slightly larger beak */
-    height: 9px;
-    background: #FFA07A; /* Lighter beak color */
-    right: -3px;
-    top: 14px;
-    border-radius: 3px 5px 5px 3px; /* Sharper beak */
-    transform: rotate(-5deg);
+    width: 11px;
+    height: 7px;
+    background: #eb5a38;
+    right: -4px;
+    top: 11px;
+    border-radius: 2px 5px 5px 2px;
 }
+
 .bird-wing {
     position: absolute;
-    width: 22px;
-    height: 18px;
-    background: #FFDA63; /* Match body gradient */
-    border-radius: 50% 50% 30% 30%; /* Wing shape */
+    width: 16px;
+    height: 12px;
+    background: #d18c24;
+    border-radius: 50% 50% 35% 35%;
     top: 8px;
-    left: 8px;
-    transform-origin: top left; /* Rotate from attachment point */
-    animation: flapWings 0.3s infinite alternate ease-in-out; /* Faster flap */
-    box-shadow: 1px 1px 3px rgba(0,0,0,0.2);
+    left: 6px;
+    transform-origin: top left;
+    animation: flapWings 0.32s infinite alternate ease-in-out;
 }
-.bird-tail { /* Remove tail for simplicity */
-   display: none;
-}
+
+.bird-tail { display: none; }
 
 @keyframes flyUpDown {
-    0%, 100% { transform: translateY(-8px) rotate(-8deg); }
-    50% { transform: translateY(8px) rotate(8deg); }
-}
-@keyframes flapWings {
-    from { transform: rotate(-30deg); }
-    to { transform: rotate(10deg); }
+    0%, 100% { transform: translateY(-7px) rotate(-6deg); }
+    50% { transform: translateY(7px) rotate(6deg); }
 }
 
-/* Pipe Enhancement */
+@keyframes flapWings {
+    from { transform: rotate(-24deg); }
+    to { transform: rotate(12deg); }
+}
+
 .pipe {
     position: absolute;
-    width: 60px; /* Wider pipes */
-    background: linear-gradient(to right, #78be20, #5a9a1f); /* Greener gradient */
-    border-radius: 6px;
-    border: 3px solid #4b8319; /* Darker border */
-    box-shadow: 0 0 10px rgba(0,0,0,0.2);
-    z-index: 5; /* Below bird */
-    animation: movePipes 4s linear infinite; /* Pipe movement animation */
+    width: 42px;
+    background: linear-gradient(90deg, #1b5e4c, #2f8f74 40%, #134438);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    z-index: 5;
 }
+
 .pipe-top {
     top: 0;
-    height: 35%; /* Adjust height */
-    border-bottom: none; /* Remove bottom border */
-    border-radius: 0 0 6px 6px; /* Round bottom edge */
+    height: 30%;
+    border-radius: 0 0 4px 4px;
 }
-.pipe-top::after { /* Pipe Cap */
+
+.pipe-top::after {
     content: '';
     position: absolute;
-    bottom: -10px; /* Position cap below */
-    left: -8px; /* Extend cap slightly */
-    width: calc(100% + 16px);
-    height: 25px;
-    background: linear-gradient(to right, #8ac630, #6aa729); /* Cap gradient */
-    border-radius: 4px;
-    border: 3px solid #4b8319;
+    bottom: -6px;
+    left: -5px;
+    width: calc(100% + 10px);
+    height: 12px;
+    background: #23755f;
+    border-radius: 3px;
 }
 
 .pipe-bottom {
-    bottom: 0;
-    height: 35%; /* Adjust height */
-    border-top: none; /* Remove top border */
-    border-radius: 6px 6px 0 0; /* Round top edge */
+    bottom: 16%;
+    height: 28%;
+    border-radius: 4px 4px 0 0;
 }
-.pipe-bottom::before { /* Pipe Cap */
+
+.pipe-bottom::before {
     content: '';
     position: absolute;
-    top: -10px; /* Position cap above */
-    left: -8px; /* Extend cap slightly */
-    width: calc(100% + 16px);
-    height: 25px;
-    background: linear-gradient(to right, #8ac630, #6aa729); /* Cap gradient */
-    border-radius: 4px;
-    border: 3px solid #4b8319;
+    top: -6px;
+    left: -5px;
+    width: calc(100% + 10px);
+    height: 12px;
+    background: #23755f;
+    border-radius: 3px;
 }
 
-/* Position pipes */
-.pipe:nth-of-type(1), .pipe:nth-of-type(2) { left: 100%; animation-delay: 0s; } /* First pair */
-.pipe:nth-of-type(3), .pipe:nth-of-type(4) { left: 100%; animation-delay: 2s; } /* Second pair, delayed */
-
-
-@keyframes movePipes {
-    from { transform: translateX(0); }
-    to { transform: translateX(calc(-100% - 60px - 20px)); } /* Move left off screen (100% width + pipe width + padding) */
-}
-
-
-/* Cloud Enhancement */
 .cloud {
     position: absolute;
-    background: rgba(255,255,255,0.9); /* More opaque clouds */
-    border-radius: 50%; /* Use multiple pseudo-elements for cloud shape */
-    z-index: 1; /* Behind pipes */
-    filter: blur(1px); /* Slight blur */
-    animation: floatCloud 20s linear infinite;
-}
-.cloud::before, .cloud::after {
-    content: '';
-    position: absolute;
-    background: inherit;
-    border-radius: inherit;
-}
-.cloud-1 { width: 80px; height: 25px; top: 15%; left: 110%; animation-duration: 25s; }
-.cloud-1::before { width: 40px; height: 40px; top: -15px; left: 15px; }
-.cloud-1::after { width: 50px; height: 30px; top: -10px; right: 10px; }
-
-.cloud-2 { width: 50px; height: 18px; top: 35%; left: 110%; animation-delay: -10s; animation-duration: 30s;}
-.cloud-2::before { width: 25px; height: 25px; top: -10px; left: 10px; }
-.cloud-2::after { width: 30px; height: 20px; top: -8px; right: 5px; }
-
-
-@keyframes floatCloud {
-    from { transform: translateX(0); }
-    to { transform: translateX(-250%); } /* Ensure clouds move fully across */
+    background: rgba(255, 240, 220, 0.18);
+    border-radius: 99px;
+    z-index: 1;
 }
 
+.cloud-1 { width: 64px; height: 14px; top: 18%; left: 16%; }
+.cloud-2 { width: 48px; height: 11px; top: 30%; right: 16%; }
 
-/* --- 2048 Preview Enhancement --- */
+/* --- 05. 2048 Refined Matrix Preview --- */
 .game-2048-preview {
-    background: #cdc1b4; /* Slightly darker background */
-    padding: 12px; /* Increased padding */
-    border-radius: var(--border-radius-md); /* Match grid radius */
+    background: #23201c;
+    padding: 14px;
 }
 
 .preview-grid-2048 {
-    width: 100%;
-    max-width: 220px;
-    margin: 0 auto;
+    width: 72%;
+    max-width: 160px;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    gap: 12px; /* Increased gap */
+    gap: 6px;
     aspect-ratio: 1;
-    background-color: #bbada0; /* Grid background */
-    padding: 12px;
-    border-radius: var(--border-radius-sm);
+    background: #302c26;
+    padding: 7px;
+    border-radius: 8px;
 }
 
 .grid-cell-2048 {
-    background: rgba(238, 228, 218, 0.35); /* Base cell color */
-    border-radius: var(--border-radius-sm);
+    background: rgba(242, 238, 230, 0.08);
+    border-radius: 4px;
     display: flex;
     justify-content: center;
     align-items: center;
-    font-weight: bold;
-    font-size: clamp(1rem, 5vw, 1.5rem); /* Responsive font size */
-    color: #776e65;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.82rem;
+    color: #181a1f;
     aspect-ratio: 1;
-    transition: transform 0.15s ease-out, background-color 0.15s ease-out; /* Add transition */
-    position: relative; /* For animation */
 }
 
-/* Tile Colors (Subtle adjustments) */
-.cell-2 { background: #eee4da; color: #776e65; }
-.cell-4 { background: #ede0c8; color: #776e65; }
-.cell-8 { background: #f2b179; color: #f9f6f2; }
-.cell-16 { background: #f59563; color: #f9f6f2; }
-/* Add more tile styles if needed */
+.cell-2 { background: #eae3d5; color: #2b2722; }
+.cell-4 { background: #e3cfa8; color: #2b2722; }
+.cell-8 { background: #e68c4e; color: #faf8f3; }
+.cell-16 { background: #d64222; color: #faf8f3; }
 
-/* Add subtle animation for tiles appearing */
-.cell-2, .cell-4, .cell-8, .cell-16 {
-    animation: tileAppear 0.2s ease-out backwards;
-}
-.preview-grid-2048 .grid-cell-2048:nth-child(2) { animation-delay: 0.1s; }
-.preview-grid-2048 .grid-cell-2048:nth-child(6) { animation-delay: 0.2s; }
-.preview-grid-2048 .grid-cell-2048:nth-child(9) { animation-delay: 0.3s; }
-.preview-grid-2048 .grid-cell-2048:nth-child(14) { animation-delay: 0.4s; }
-
-@keyframes tileAppear {
-    from { transform: scale(0); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
-}
-
-
-/* --- Solitaire Preview Enhancement --- */
+/* --- 06. Solitaire Deep Baize Felt Preview --- */
 .solitaire-preview {
-    background: #358a55; /* Darker green felt color */
-    padding: 20px;
-    position: relative; /* Ensure positioning context */
+    background: radial-gradient(circle at 50% 40%, #1d5744, #11352a);
+    padding: 18px;
 }
 
 .card-stack {
     position: absolute;
-    width: 55px; /* Slightly smaller cards */
-    height: 80px;
-    background: white;
-    border-radius: var(--border-radius-sm); /* Smaller radius */
-    box-shadow: 1px 1px 3px rgba(0,0,0,0.2), 3px 3px 7px rgba(0,0,0,0.1); /* More defined shadow */
-    border: 1px solid #ccc; /* Subtle border */
-    overflow: hidden; /* Hide card content overflow */
+    width: 48px;
+    height: 70px;
+    background: #faf8f3;
+    border-radius: 6px;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.32);
+    border: 1px solid rgba(19, 21, 25, 0.16);
+    overflow: hidden;
     transition: transform var(--transition-std);
 }
-.card-stack:hover {
-    transform: translateY(-5px) rotate(2deg); /* Slight lift and tilt on hover */
+
+.game-card:hover .card-stack {
+    transform: translateY(-4px) rotate(0deg);
 }
 
-
-/* Add some face-down cards effect */
-.card-stack::before, .card-stack::after {
-    content: '';
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    background: linear-gradient(135deg, #a29bfe, #6c5ce7); /* Card back pattern */
-    border-radius: inherit;
-    border: 1px solid #ccc;
-    z-index: -1; /* Behind the main card */
-}
-.card-stack::before {
-    top: 2px;
-    left: 2px;
-    z-index: -2; /* Further back */
-    background: linear-gradient(135deg, #8e86e1, #5a4db0); /* Darker back */
-}
-.card-stack::after {
-    top: 1px;
-    left: 1px;
-    z-index: -1;
-}
-
-/* Add a simple card face design */
 .card-stack > span {
     position: absolute;
-    font-size: 1.2rem;
-    font-weight: bold;
+    font-family: var(--font-mono);
+    font-size: 0.95rem;
+    font-weight: 800;
 }
-.card-stack > .rank {
-    top: 5px;
-    left: 5px;
-}
-.card-stack > .suit {
-    bottom: 5px;
-    right: 5px;
-    font-size: 1.5rem; /* Larger suit */
-}
+
+.card-stack > .rank { top: 4px; left: 6px; }
+.card-stack > .suit { bottom: 4px; right: 6px; font-size: 1.2rem; }
+
 .card-stack.face-up {
-    background: linear-gradient(145deg, #ffffff, #f1f3f5);
+    background: linear-gradient(155deg, #ffffff, #f2eee6);
 }
+
 .card-stack.face-down {
-    background: linear-gradient(145deg, #8e86e1, #5a4db0);
-    border-color: rgba(255, 255, 255, 0.72);
+    background: #1d2433;
+    border-color: rgba(255, 255, 255, 0.25);
 }
+
 .card-stack.face-down::before {
     content: '';
     position: absolute;
-    inset: 7px;
-    border: 1px solid rgba(255,255,255,.58);
-    border-radius: 5px;
-    background: repeating-linear-gradient(45deg, rgba(255,255,255,.14) 0 2px, transparent 2px 6px);
-}
-.card-stack.red { color: #d63031; }
-.card-stack.black { color: #2d3436; }
-
-
-/* Position stacks with slight overlap/rotation */
-.stack-1 { top: 15%; left: 10%; transform: rotate(-5deg); }
-.stack-2 { top: 18%; left: 35%; transform: rotate(3deg); z-index: 1; } /* Bring forward */
-.stack-3 { top: 12%; right: 15%; transform: rotate(-8deg); }
-.stack-4 { bottom: 15%; left: 20%; transform: rotate(6deg); }
-.stack-5 { bottom: 18%; left: 50%; transform: rotate(-4deg); z-index: 1;} /* Bring forward */
-
-/* Add content to some cards */
-.stack-1::before, .stack-1::after { display: none; }
-
-
-/* --- Dark Theme Adjustments for Previews --- */
-
-body.dark-theme .game-thumb {
-    background-color: var(--dark-card-bg); /* Dark fallback */
-}
-body.dark-theme .game-thumb::after {
-    box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3); /* Darker inner shadow */
+    inset: 6px;
+    border: 1px solid rgba(235, 90, 56, 0.55);
+    border-radius: 3px;
+    background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 6px);
 }
 
-/* Memory Dark */
-body.dark-theme .memory-preview {
-     background: linear-gradient(135deg, var(--primary-dark), var(--secondary-color)); /* Darker gradient */
-}
-body.dark-theme .preview-card .card-front {
-    background: var(--dark-text); /* Light grey front */
-    color: var(--primary-dark);
-}
-body.dark-theme .preview-card .card-back {
-    background: linear-gradient(135deg, var(--primary-light), var(--primary-color)); /* Keep back vibrant */
-}
+.card-stack.red { color: #c93322; }
+.card-stack.black { color: #161920; }
 
-/* Snake Dark */
-body.dark-theme .snake-preview {
-    background-color: #1a202c; /* Even darker bg */
-     background-image: linear-gradient(rgba(255,255,255,0.01) 1px, transparent 1px),
-                      linear-gradient(90deg, rgba(255,255,255,0.01) 1px, transparent 1px),
-                      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4' viewBox='0 0 4 4'%3E%3Cpath fill='%23ffffff' fill-opacity='0.02' d='M1 3h1v1H1V3zm2-2h1v1H3V1z'%3E%3C/path%3E%3C/svg%3E");
-    background-size: 20px 20px, 20px 20px, auto;
-}
-/* Snake segments and food colors usually work well on dark themes */
+.stack-1 { top: 18%; left: 14%; transform: rotate(-6deg); }
+.stack-2 { top: 20%; left: 37%; transform: rotate(3deg); z-index: 1; }
+.stack-3 { top: 15%; right: 15%; transform: rotate(-7deg); }
+.stack-4 { bottom: 15%; left: 24%; transform: rotate(5deg); }
+.stack-5 { bottom: 16%; left: 52%; transform: rotate(-4deg); z-index: 2; }
 
-/* Tic Tac Toe Dark */
-body.dark-theme .tictactoe-preview {
-    background-color: #2d3436; /* Dark bg */
-    background-image: linear-gradient(45deg, #3a4144 25%, transparent 25%, transparent 75%, #3a4144 75%, #3a4144),
-                      linear-gradient(-45deg, #3a4144 25%, transparent 25%, transparent 75%, #3a4144 75%, #3a4144);
-    background-size: 20px 20px;
+@media (prefers-reduced-motion: reduce) {
+    .snake-segment,
+    .snake-head,
+    .snake-food,
+    .bird,
+    .bird-wing {
+        animation-play-state: paused;
+    }
 }
-body.dark-theme .tictactoe-grid {
-    background-color: rgba(0, 0, 0, 0.2); /* Darker grid bg */
-    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
-}
-body.dark-theme .tictactoe-cell {
-    background: var(--dark-bg); /* Match section bg */
-    color: var(--primary-light); /* Lighter symbols */
-}
-body.dark-theme .tictactoe-cell:hover {
-    background-color: #3a4144;
-}
-
-
-/* Flappy Bird Dark */
-body.dark-theme .flappy-preview {
-     /* Darker sky gradient */
-    background: linear-gradient(to bottom, #2c3e50 0%, #34495e 60%, #5a9a1f 60%, #4b8319 100%);
-}
-body.dark-theme .cloud {
-    background: rgba(200, 200, 200, 0.7); /* Darker clouds */
-    filter: blur(2px);
-}
-/* Bird and pipes colors generally work fine */
-
-/* 2048 Dark */
-body.dark-theme .game-2048-preview {
-    background: #5a524c; /* Darker outer bg */
-}
-body.dark-theme .preview-grid-2048 {
-    background-color: #776e65; /* Darker grid bg */
-}
-body.dark-theme .grid-cell-2048 {
-    background: rgba(238, 228, 218, 0.15); /* Much dimmer base cell */
-    color: #b2bec3; /* Lighter base text */
-}
-/* Adjust tile colors for dark theme contrast if needed */
-body.dark-theme .cell-2 { background: #3a4144; color: #dfe6e9; }
-body.dark-theme .cell-4 { background: #4a5568; color: #dfe6e9; }
-/* Keep vibrant colors for higher tiles, they contrast well */
-body.dark-theme .cell-8 { background: #e67e22; color: #f9f6f2; } /* Adjust if needed */
-body.dark-theme .cell-16 { background: #d35400; color: #f9f6f2; } /* Adjust if needed */
-
-
-/* Solitaire Dark */
-body.dark-theme .solitaire-preview {
-    background: #2c6b4a; /* Darker felt */
-}
-body.dark-theme .card-stack {
-    background: #dfe6e9; /* Off-white cards */
-    border-color: #555;
-    box-shadow: 1px 1px 3px rgba(0,0,0,0.4), 3px 3px 7px rgba(0,0,0,0.3);
-}
-body.dark-theme .card-stack::before, body.dark-theme .card-stack::after {
-    background: linear-gradient(135deg, #544ab0, #403880); /* Darker card back */
-    border-color: #555;
-}
-body.dark-theme .card-stack::before {
-     background: linear-gradient(135deg, #403880, #302a60);
-}
-body.dark-theme .card-stack.red { color: #ff7675; } /* Brighter red */
-body.dark-theme .card-stack.black { color: #f5f6fa; } /* Almost white */

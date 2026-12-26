@@ -3,38 +3,33 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="GameVerse 是一个支持中英文与深浅主题切换的轻量浏览器小游戏合集，包含记忆配对、贪吃蛇、2048、井字棋、五子棋、飞鸟、星光冲刺和纸牌接龙。">
-    <meta name="theme-color" content="#6c5ce7">
-    <meta property="og:title" content="GameVerse — Open Source Browser Mini Games">
-    <meta property="og:description" content="Eight polished mini-games, bilingual UI, dark mode, mobile controls, and zero backend dependencies.">
+    <meta name="description" content="GameVerse — 八款零依赖原生浏览器独立游戏作品集，融合 120Hz 固定步长物理、极小极大搜索与手写 Canvas 2D 渲染。">
+    <meta name="theme-color" content="#131519">
+    <meta property="og:title" content="GameVerse — Native Browser Game Studio">
+    <meta property="og:description" content="Eight zero-dependency browser originals built with fixed-timestep physics, tactical solvers, and handcrafted Canvas 2D.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://kaid666666.github.io/gameverse-mini-hub/">
     <meta property="og:image" content="https://kaid666666.github.io/gameverse-mini-hub/assets/gameverse-preview.webp">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="canonical" href="https://kaid666666.github.io/gameverse-mini-hub/">
-    <title>GameVerse - Mini Game Collection</title>
+    <title>GameVerse — Native Interactive Arcade</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="manifest" href="site.webmanifest">
     <link rel="stylesheet" href="styles.css?v=13">
     <link rel="stylesheet" href="game-cards.css">
     <link rel="stylesheet" href="vendor/fontawesome/css/icons.min.css">
     <script>
-        // 在页面加载前设置初始语言 (Set initial language before page load)
-        (function() {
+        (function () {
             var currentLang = localStorage.getItem('language') ||
-                             (navigator.language || navigator.userLanguage).split('-')[0];
-
-            // 确保语言代码在支持的范围内 (Ensure language code is supported)
-            if (!['zh', 'en'].includes(currentLang)) {
-                currentLang = 'en';  // 默认使用英语 (Default to English)
-            }
-
+                (navigator.language || navigator.userLanguage || 'en').split('-')[0];
+            if (!['zh', 'en'].includes(currentLang)) currentLang = 'en';
             document.documentElement.lang = currentLang;
         })();
     </script>
 </head>
 <body>
-    <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-theme')}catch(e){}</script>
+    <script>try { if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-theme'); } catch (e) {}</script>
+
     <header>
         <nav>
             <div class="logo">
@@ -42,8 +37,9 @@
             </div>
             <ul class="nav-links">
                 <li><a href="#" class="active" data-key="home">Home</a></li>
-                <li><a href="#games" data-key="games">Games</a></li>
-                <li><a href="#featured" data-key="featured">Featured</a></li>
+                <li><a href="#games" data-key="games">Catalog</a></li>
+                <li><a href="#featured" data-key="featured">Exhibit</a></li>
+                <li><a href="#progress" data-key="telemetryNav">Telemetry</a></li>
             </ul>
             <div class="nav-controls">
                 <div class="language-switch">
@@ -61,115 +57,152 @@
     </header>
 
     <main>
+        <!-- HERO: Editorial Statement + Dark Anodized Studio Showcase Console -->
         <section class="hero">
             <div class="hero-content">
-                <div class="hero-badge"><i class="fab fa-github" aria-hidden="true"></i><span data-key="openSourceBadge">Open source · No backend required</span></div>
-                <h1 data-key="welcome">Welcome to GameVerse</h1>
-                <p class="typewriter-text" data-key="discover"></p>
+                <div class="hero-badge"><span data-key="openSourceBadge">Interactive Archive · 08 Native Originals</span></div>
+                <h1 data-key="welcome">Built Native. Tuned to Feel.</h1>
+                <p class="typewriter-text" data-key="discover">Eight zero-dependency browser originals — engineered with 120Hz fixed-timestep physics, tactical search solvers, and native Canvas 2D.</p>
                 <div class="hero-actions">
-                    <a href="#games" class="btn primary-btn" data-key="playNow">Play Now</a>
-                    <a href="https://github.com/kaid666666/gameverse-mini-hub" class="btn source-btn" target="_blank" rel="noopener noreferrer"><i class="fab fa-github" aria-hidden="true"></i><span data-key="viewSource">View Source</span></a>
+                    <a href="#games" class="btn primary-btn" data-key="playNow">Explore Catalog</a>
+                    <a href="https://github.com/kaid666666/gameverse-mini-hub" class="btn source-btn" target="_blank" rel="noopener noreferrer"><i class="fab fa-github" aria-hidden="true"></i><span data-key="viewSource">Source Code</span></a>
                     <button type="button" class="btn share-btn"><i class="fas fa-share-nodes" aria-hidden="true"></i><span data-key="shareGame">Share</span></button>
                 </div>
                 <div id="share-status" class="share-status" role="status" aria-live="polite"></div>
+
+                <div class="hero-specs">
+                    <div class="hero-spec-item">
+                        <span class="hero-spec-value">08</span>
+                        <span class="hero-spec-label" data-key="specTitles">Playable Originals</span>
+                    </div>
+                    <div class="hero-spec-item">
+                        <span class="hero-spec-value">0 KB</span>
+                        <span class="hero-spec-label" data-key="specDeps">External Frameworks</span>
+                    </div>
+                    <div class="hero-spec-item">
+                        <span class="hero-spec-value">120 Hz</span>
+                        <span class="hero-spec-label" data-key="specPhysics">Fixed-Step Physics</span>
+                    </div>
+                </div>
             </div>
-            <div class="hero-image">
-                <div class="hero-animation">
-                    <div class="floating-icon icon1"><i class="fas fa-gamepad"></i></div>
-                    <div class="floating-icon icon2"><i class="fas fa-dice"></i></div>
-                    <div class="floating-icon icon3"><i class="fas fa-puzzle-piece"></i></div>
-                    <div class="floating-icon icon4"><i class="fas fa-trophy"></i></div>
-                    <div class="hero-bg-shape shape1"></div>
-                    <div class="hero-bg-shape shape2"></div>
-                    <div class="hero-bg-shape shape3"></div>
+
+            <div class="hero-visual">
+                <div class="studio-console" aria-label="Featured Engine Specimens">
+                    <div class="studio-console-bar">
+                        <span class="studio-console-title"><span class="studio-led" aria-hidden="true"></span><span>GV // ENGINE SPECIMENS</span></span>
+                        <span>VANILLA · CANVAS 2D</span>
+                    </div>
+                    <div class="console-grid">
+                        <a href="platformer.html" class="console-module">
+                            <div class="console-module-top">
+                                <span>01 / PHYSICS</span>
+                                <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h5l3-7 4 4 4-9"/><circle cx="19" cy="6" r="1.5" fill="currentColor"/></svg>
+                            </div>
+                            <div>
+                                <div class="console-module-name" data-key="platformerTitle">Starbound Sprint</div>
+                                <div class="console-module-spec" data-key="consoleSpec1">120Hz · Verified Levels</div>
+                            </div>
+                        </a>
+                        <a href="gomoku.html" class="console-module">
+                            <div class="console-module-top">
+                                <span>02 / SEARCH</span>
+                                <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 4v16M14.5 4v16M4 9.5h16M4 14.5h16"/><circle cx="9.5" cy="9.5" r="2" fill="currentColor"/></svg>
+                            </div>
+                            <div>
+                                <div class="console-module-name" data-key="gomokuTitle">Gomoku</div>
+                                <div class="console-module-spec" data-key="consoleSpec2">15×15 · 2-Ply Threat AI</div>
+                            </div>
+                        </a>
+                        <a href="solitaire.html" class="console-module">
+                            <div class="console-module-top">
+                                <span>03 / SOLVER</span>
+                                <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="11" height="16" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/><path d="M10.5 9.5l1.5 2-1.5 2-1.5-2z" fill="currentColor"/></svg>
+                            </div>
+                            <div>
+                                <div class="console-module-name" data-key="solitaireTitle">Solitaire</div>
+                                <div class="console-module-spec" data-key="consoleSpec3">Solvable Deal · Hints</div>
+                            </div>
+                        </a>
+                        <a href="snake.html" class="console-module">
+                            <div class="console-module-top">
+                                <span>04 / ARCADE</span>
+                                <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h6v-6h6V7"/><circle cx="19" cy="7" r="1.5" fill="currentColor"/><circle cx="6" cy="7" r="2"/></svg>
+                            </div>
+                            <div>
+                                <div class="console-module-name" data-key="snakeTitle">Snake</div>
+                                <div class="console-module-spec" data-key="consoleSpec4">Input Queue · Portals</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="studio-console-foot">
+                        <span>RUNTIME: STATIC CLIENT</span>
+                        <span>OFFLINE PWA · BILINGUAL</span>
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section id="featured" class="featured-section">
-            <div class="section-header">
-                <h2 data-key="featuredGame">Featured Game</h2>
-                <p data-key="tryPopular">Try our most popular game right now!</p>
-            </div>
-            <div class="featured-game-container">
-                <div id="featured-game" class="featured-game-card">
-                    <h3 data-key="memoryMatch">Memory Match</h3>
-                    <div class="game-preview">
-                        <div id="memory-game" class="memory-game">
-                            <div class="controls">
-                                <div class="stats">
-                                    <div class="moves" data-key="moves">0 moves</div>
-                                    <div class="timer" data-key="time">Time: 0s</div>
-                                </div>
-                                <button id="reset-game" class="btn reset-btn" data-key="resetGame">Reset Game</button>
-                            </div>
-                            <div class="game-board featured-memory-board">
-                                <!-- 后备内容：如果脚本未加载，至少显示一些静态卡片 -->
-                                <div class="memory-card" style="aspect-ratio: 1/1; background-color: #a29bfe; border-radius: 6px; display: flex; justify-content: center; align-items: center; color: white;">
-                                    <span>?</span>
-                                </div>
-                                <div class="memory-card" style="aspect-ratio: 1/1; background-color: #a29bfe; border-radius: 6px; display: flex; justify-content: center; align-items: center; color: white;">
-                                    <span>?</span>
-                                </div>
-                                <div class="memory-card" style="aspect-ratio: 1/1; background-color: #a29bfe; border-radius: 6px; display: flex; justify-content: center; align-items: center; color: white;">
-                                    <span>?</span>
-                                </div>
-                                <div class="memory-card" style="aspect-ratio: 1/1; background-color: #a29bfe; border-radius: 6px; display: flex; justify-content: center; align-items: center; color: white;">
-                                    <span>?</span>
-                                </div>
-                            </div>
-                            <div id="memory-result" class="memory-result" role="status" aria-live="polite" tabindex="-1" hidden></div>
-                        </div>
-                    </div>
-                    <div class="game-instructions">
-                        <h4 data-key="howToPlay">How to Play:</h4>
-                        <p data-key="memoryInstructions">Click on cards to flip them and find matching pairs. Match all pairs to win the game!</p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
+        <!-- 01 / CATALOG -->
         <section id="games" class="games-section">
             <div class="section-header">
-                <h2 data-key="allGames">All Games</h2>
-                <p data-key="browseGames">Browse our collection of mini-games</p>
+                <div class="section-kicker" data-key="kickerCatalog">01 / CATALOG</div>
+                <h2 data-key="allGames">Interactive Works</h2>
+                <p data-key="browseGames">Eight standalone titles built natively for precision desktop and touch play.</p>
             </div>
+
             <div class="category-filter">
                 <button class="filter-btn active" data-filter="all" data-key="allGames" aria-pressed="true">All</button>
-                <button class="filter-btn" data-filter="puzzle" data-key="puzzle" aria-pressed="false">Puzzle</button>
                 <button class="filter-btn" data-filter="arcade" data-key="arcade" aria-pressed="false">Arcade</button>
-                <button class="filter-btn" data-filter="card" data-key="card" aria-pressed="false">Card</button>
                 <button class="filter-btn" data-filter="strategy" data-key="strategy" aria-pressed="false">Strategy</button>
+                <button class="filter-btn" data-filter="puzzle" data-key="puzzle" aria-pressed="false">Puzzle</button>
+                <button class="filter-btn" data-filter="card" data-key="card" aria-pressed="false">Card</button>
             </div>
+
             <div class="games-grid">
-                <div class="game-card active" data-category="puzzle">
-                    <div class="game-thumb">
-                        <div class="memory-preview">
-                            <div class="preview-card">
-                                <div class="card-face card-back">?</div>
-                                <div class="card-face card-front">A</div>
-                            </div>
-                            <div class="preview-card">
-                                <div class="card-face card-back">?</div>
-                                <div class="card-face card-front">B</div>
-                            </div>
-                            <div class="preview-card">
-                                <div class="card-face card-back">?</div>
-                                <div class="card-face card-front">A</div>
-                            </div>
+                <div class="game-card" data-category="arcade">
+                    <div class="game-thumb platformer-preview">
+                        <div class="platformer-mini-scene">
+                            <span class="platformer-mini-sun"></span>
+                            <span class="platformer-mini-hill hill-far"></span>
+                            <span class="platformer-mini-hill hill-near"></span>
+                            <span class="platformer-mini-ledge ledge-left"></span>
+                            <span class="platformer-mini-ledge ledge-right"></span>
+                            <span class="platformer-mini-hero"></span>
+                            <span class="platformer-mini-star star-1">★</span>
+                            <span class="platformer-mini-star star-2">★</span>
+                            <span class="platformer-mini-beacon"></span>
                         </div>
-                        <div class="game-overlay">
-                            <a href="#featured-game" class="play-btn" data-key="playNow">Play Now</a>
-                        </div>
+                        <div class="game-overlay"><a href="platformer.html" class="play-btn" data-key="launchTitle">Launch</a></div>
                     </div>
                     <div class="game-info">
-                        <h3 data-key-title="memoryMatch">Memory Match</h3>
+                        <div class="game-card-head">
+                            <h3 data-key-title="platformer">Starbound Sprint</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
                         <div class="game-meta">
-                            <span class="category" data-key-category="puzzle">Puzzle</span>
-                            <span class="difficulty easy" data-key-difficulty="easy">Easy</span>
+                            <span class="category" data-key-category="arcade">Arcade</span>
+                            <span class="difficulty medium" data-key-difficulty="medium">Medium</span>
                         </div>
                     </div>
                 </div>
+
+                <div class="game-card" data-category="strategy">
+                    <div class="game-thumb gomoku-preview">
+                        <div class="gomoku-mini-board"><i>●</i><i>○</i><i>●</i><i>○</i><i>●</i><i>●</i><i>○</i><i>●</i><i>○</i></div>
+                        <div class="game-overlay"><a href="gomoku.html" class="play-btn" data-key="launchTitle">Launch</a></div>
+                    </div>
+                    <div class="game-info">
+                        <div class="game-card-head">
+                            <h3 data-key-title="gomoku">Gomoku</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
+                        <div class="game-meta">
+                            <span class="category" data-key-category="strategy">Strategy</span>
+                            <span class="difficulty hard" data-key-difficulty="hard">Hard</span>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="game-card" data-category="arcade">
                     <div class="game-thumb">
                         <div class="snake-preview">
@@ -184,76 +217,44 @@
                                 <div class="snake-food"></div>
                             </div>
                         </div>
-                        <div class="game-overlay">
-                             <a href="snake.html" class="play-btn" data-key="playNow">Play Now</a>
-                        </div>
+                        <div class="game-overlay"><a href="snake.html" class="play-btn" data-key="launchTitle">Launch</a></div>
                     </div>
                     <div class="game-info">
-                         <h3 data-key-title="snake">Snake</h3>
+                        <div class="game-card-head">
+                            <h3 data-key-title="snake">Snake</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
                         <div class="game-meta">
                             <span class="category" data-key-category="arcade">Arcade</span>
                             <span class="difficulty medium" data-key-difficulty="medium">Medium</span>
                         </div>
                     </div>
                 </div>
-                <div class="game-card" data-category="strategy">
+
+                <div class="game-card" data-category="card">
                     <div class="game-thumb">
-                        <div class="tictactoe-preview">
-                            <div class="tictactoe-grid">
-                                <div class="tictactoe-cell">X</div>
-                                <div class="tictactoe-cell">O</div>
-                                <div class="tictactoe-cell">X</div>
-                                <div class="tictactoe-cell">O</div>
-                                <div class="tictactoe-cell">X</div>
-                                <div class="tictactoe-cell">O</div>
-                                <div class="tictactoe-cell">X</div>
-                                <div class="tictactoe-cell">O</div>
-                                <div class="tictactoe-cell"></div>
-                            </div>
+                        <div class="solitaire-preview">
+                            <div class="card-stack stack-1 face-up red"><span class="rank">A</span><span class="suit">♥</span></div>
+                            <div class="card-stack stack-2 face-down"></div>
+                            <div class="card-stack stack-3 face-up black"><span class="rank">K</span><span class="suit">♠</span></div>
+                            <div class="card-stack stack-4 face-down"></div>
+                            <div class="card-stack stack-5 face-up red"><span class="rank">3</span><span class="suit">♦</span></div>
                         </div>
-                        <div class="game-overlay">
-                              <a href="tic-tac-toe.html" class="play-btn" data-key="playNow">Play Now</a>
-                        </div>
+                        <div class="game-overlay"><a href="solitaire.html" class="play-btn" data-key="launchTitle">Launch</a></div>
                     </div>
                     <div class="game-info">
-                         <h3 data-key-title="tic tac toe">Tic Tac Toe</h3>
+                        <div class="game-card-head">
+                            <h3 data-key-title="solitaire">Solitaire</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
                         <div class="game-meta">
-                            <span class="category" data-key-category="strategy">Strategy</span>
-                             <span class="difficulty easy" data-key-difficulty="easy">Easy</span>
+                            <span class="category" data-key-category="card">Card</span>
+                            <span class="difficulty medium" data-key-difficulty="medium">Medium</span>
                         </div>
                     </div>
                 </div>
-                <div class="game-card" data-category="strategy">
-                    <div class="game-thumb gomoku-preview"><div class="gomoku-mini-board"> <i>●</i><i>○</i><i>●</i><i>○</i><i>●</i><i>●</i><i>○</i><i>●</i><i>○</i></div><div class="game-overlay"><a href="gomoku.html" class="play-btn" data-key="playNow">Play Now</a></div></div>
-                    <div class="game-info"><h3 data-key-title="gomoku">五子棋</h3><div class="game-meta"><span class="category" data-key-category="strategy">策略</span><span class="difficulty hard" data-key-difficulty="hard">困难</span></div></div>
-                </div>                 <div class="game-card" data-category="arcade">
-                    <div class="game-thumb">
-                        <div class="flappy-preview">
-                            <div class="bird">
-                                <div class="bird-wing"></div>
-                                <div class="bird-beak"></div>
-                                <div class="bird-tail"></div>
-                            </div>
-                            <div class="pipe pipe-top" style="left: 20%"></div>
-                            <div class="pipe pipe-bottom" style="left: 20%"></div>
-                            <div class="pipe pipe-top" style="left: 60%"></div>
-                            <div class="pipe pipe-bottom" style="left: 60%"></div>
-                            <div class="cloud cloud-1"></div>
-                            <div class="cloud cloud-2"></div>
-                        </div>
-                        <div class="game-overlay">
-                              <a href="flappy-bird.html" class="play-btn" data-key="playNow">Play Now</a>
-                        </div>
-                    </div>
-                    <div class="game-info">
-                         <h3 data-key-title="flappy bird">Flappy Bird</h3>
-                        <div class="game-meta">
-                             <span class="category" data-key-category="arcade">Arcade</span>
-                             <span class="difficulty hard" data-key-difficulty="hard">Hard</span>
-                        </div>
-                    </div>
-                </div>
-                 <div class="game-card" data-category="puzzle">
+
+                <div class="game-card" data-category="puzzle">
                     <div class="game-thumb">
                         <div class="game-2048-preview">
                             <div class="preview-grid-2048">
@@ -275,147 +276,268 @@
                                 <div class="grid-cell-2048"></div>
                             </div>
                         </div>
-                        <div class="game-overlay">
-                              <a href="2048.html" class="play-btn" data-key="playNow">Play Now</a>
-                        </div>
+                        <div class="game-overlay"><a href="2048.html" class="play-btn" data-key="launchTitle">Launch</a></div>
                     </div>
                     <div class="game-info">
-                         <h3 data-key-title="2048">2048</h3>
+                        <div class="game-card-head">
+                            <h3 data-key-title="2048">2048</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
                         <div class="game-meta">
-                             <span class="category" data-key-category="puzzle">Puzzle</span>
-                             <span class="difficulty medium" data-key-difficulty="medium">Medium</span>
+                            <span class="category" data-key-category="puzzle">Puzzle</span>
+                            <span class="difficulty medium" data-key-difficulty="medium">Medium</span>
                         </div>
                     </div>
                 </div>
+
                 <div class="game-card" data-category="arcade">
-                    <div class="game-thumb platformer-preview">
-                        <div class="platformer-mini-scene">
-                            <span class="platformer-mini-sun"></span>
-                            <span class="platformer-mini-hill hill-far"></span>
-                            <span class="platformer-mini-hill hill-near"></span>
-                            <span class="platformer-mini-ledge ledge-left"></span>
-                            <span class="platformer-mini-ledge ledge-right"></span>
-                            <span class="platformer-mini-hero"></span>
-                            <span class="platformer-mini-star star-1">★</span>
-                            <span class="platformer-mini-star star-2">★</span>
-                            <span class="platformer-mini-beacon"></span>
-                        </div>
-                        <div class="game-overlay"><a href="platformer.html" class="play-btn" data-key="playNow">Play Now</a></div>
-                    </div>
-                    <div class="game-info"><h3 data-key-title="platformer">Starbound Sprint</h3><div class="game-meta"><span class="category" data-key-category="arcade">Arcade</span><span class="difficulty medium" data-key-difficulty="medium">Medium</span></div></div>
-                </div><div class="game-card" data-category="card">
                     <div class="game-thumb">
-                        <div class="solitaire-preview">
-                            <div class="card-stack stack-1 face-up red"><span class="rank">A</span><span class="suit">♥</span></div>
-                            <div class="card-stack stack-2 face-down"></div>
-                            <div class="card-stack stack-3 face-up black"><span class="rank">K</span><span class="suit">♠</span></div>
-                            <div class="card-stack stack-4 face-down"></div>
-                            <div class="card-stack stack-5 face-up red"><span class="rank">3</span><span class="suit">♦</span></div>
+                        <div class="flappy-preview">
+                            <div class="bird">
+                                <div class="bird-wing"></div>
+                                <div class="bird-beak"></div>
+                                <div class="bird-tail"></div>
+                            </div>
+                            <div class="pipe pipe-top" style="left: 52%"></div>
+                            <div class="pipe pipe-bottom" style="left: 52%"></div>
+                            <div class="pipe pipe-top" style="left: 82%; height: 22%"></div>
+                            <div class="pipe pipe-bottom" style="left: 82%; height: 34%"></div>
+                            <div class="cloud cloud-1"></div>
+                            <div class="cloud cloud-2"></div>
                         </div>
-                        <div class="game-overlay">
-                              <a href="solitaire.html" class="play-btn" data-key="playNow">Play Now</a>
-                        </div>
+                        <div class="game-overlay"><a href="flappy-bird.html" class="play-btn" data-key="launchTitle">Launch</a></div>
                     </div>
                     <div class="game-info">
-                         <h3 data-key-title="solitaire">Solitaire</h3>
+                        <div class="game-card-head">
+                            <h3 data-key-title="flappy bird">Flappy Flight</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
                         <div class="game-meta">
-                             <span class="category" data-key-category="card">Card</span>
-                             <span class="difficulty medium" data-key-difficulty="medium">Medium</span>
+                            <span class="category" data-key-category="arcade">Arcade</span>
+                            <span class="difficulty hard" data-key-difficulty="hard">Hard</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="game-card" data-category="strategy">
+                    <div class="game-thumb">
+                        <div class="tictactoe-preview">
+                            <div class="tictactoe-grid">
+                                <div class="tictactoe-cell">X</div>
+                                <div class="tictactoe-cell">O</div>
+                                <div class="tictactoe-cell">X</div>
+                                <div class="tictactoe-cell">O</div>
+                                <div class="tictactoe-cell">X</div>
+                                <div class="tictactoe-cell">O</div>
+                                <div class="tictactoe-cell">X</div>
+                                <div class="tictactoe-cell"></div>
+                                <div class="tictactoe-cell">O</div>
+                            </div>
+                        </div>
+                        <div class="game-overlay"><a href="tic-tac-toe.html" class="play-btn" data-key="launchTitle">Launch</a></div>
+                    </div>
+                    <div class="game-info">
+                        <div class="game-card-head">
+                            <h3 data-key-title="tic tac toe">Tic-Tac-Toe</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
+                        <div class="game-meta">
+                            <span class="category" data-key-category="strategy">Strategy</span>
+                            <span class="difficulty easy" data-key-difficulty="easy">Easy</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="game-card" data-category="puzzle">
+                    <div class="game-thumb">
+                        <div class="memory-preview">
+                            <div class="preview-card">
+                                <div class="card-face card-back">·</div>
+                                <div class="card-face card-front">◈</div>
+                            </div>
+                            <div class="preview-card">
+                                <div class="card-face card-back">·</div>
+                                <div class="card-face card-front">△</div>
+                            </div>
+                            <div class="preview-card">
+                                <div class="card-face card-back">·</div>
+                                <div class="card-face card-front">◈</div>
+                            </div>
+                        </div>
+                        <div class="game-overlay"><a href="#featured-game" class="play-btn" data-key="launchTitle">Launch</a></div>
+                    </div>
+                    <div class="game-info">
+                        <div class="game-card-head">
+                            <h3 data-key-title="memoryMatch">Memory Matrix</h3>
+                            <span class="game-card-arrow" aria-hidden="true">↗</span>
+                        </div>
+                        <div class="game-meta">
+                            <span class="category" data-key-category="puzzle">Puzzle</span>
+                            <span class="difficulty easy" data-key-difficulty="easy">Easy</span>
                         </div>
                     </div>
                 </div>
             </div>
         </section>
 
+        <!-- 02 / LIVE EXHIBIT -->
+        <section id="featured" class="featured-section">
+            <div class="section-header">
+                <div class="section-kicker" data-key="kickerExhibit">02 / LIVE EXHIBIT</div>
+                <h2 data-key="featuredGame">Interactive Specimen</h2>
+                <p data-key="tryPopular">Play directly on the page — zero loading screen, local record tracking.</p>
+            </div>
+            <div class="featured-game-container">
+                <div id="featured-game" class="featured-game-card">
+                    <div class="featured-exhibit-main">
+                        <div id="memory-game" class="memory-game">
+                            <div class="controls">
+                                <div class="stats">
+                                    <div class="moves" data-key="moves">0 moves</div>
+                                    <div class="timer" data-key="time">Time: 0s</div>
+                                </div>
+                                <button id="reset-game" class="btn reset-btn" data-key="resetGame">Reset</button>
+                            </div>
+                            <div class="game-board featured-memory-board"></div>
+                            <div id="memory-result" class="memory-result" role="status" aria-live="polite" tabindex="-1" hidden></div>
+                        </div>
+                    </div>
+                    <div class="featured-exhibit-side">
+                        <div>
+                            <div class="section-kicker">4 × 4 MATRIX</div>
+                            <h3 data-key="memoryMatch">Memory Matrix</h3>
+                        </div>
+                        <div class="game-instructions">
+                            <h4 data-key="howToPlay">Protocol</h4>
+                            <p data-key="memoryInstructions">Flip two tiles per turn to uncover matching geometric pairs. Shortest move count and fastest completion time are recorded locally.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 03 / LOCAL TELEMETRY (Zero Emojis — Bespoke Geometric Monoline SVGs) -->
         <section id="progress" class="progress-section">
             <div class="section-header">
-                <h2 data-key="localProgressTitle">Your Local Game Record</h2>
-                <p data-key="localProgressSubtitle">Personal bests saved only on this device—no account or backend required.</p>
+                <div class="section-kicker" data-key="kickerTelemetry">03 / TELEMETRY</div>
+                <h2 data-key="localProgressTitle">Local Performance Ledger</h2>
+                <p data-key="localProgressSubtitle">Personal bests stored exclusively in browser localStorage — zero accounts, zero tracking.</p>
             </div>
             <div class="progress-grid">
                 <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">🧠</span>
-                    <h3 data-key="recordMemory">Memory Match</h3>
-                    <strong data-stat="memory">—</strong>
-                    <span class="progress-achievement" data-achievement="memory"></span>
+                    <div class="progress-card-top">
+                        <h3 data-key="recordPlatformer">Starbound Best</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 3 14.8 9 21 9.8 16.4 14.1 17.6 20.5 12 17.3 6.4 20.5 7.6 14.1 3 9.8 9.2 9 12 3"/></svg></span>
+                    </div>
+                    <strong data-stat="platformer">0</strong>
+                    <span class="progress-achievement" data-achievement="platformer"></span>
                 </article>
                 <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">🐍</span>
-                    <h3 data-key="recordSnake">Snake High Score</h3>
-                    <strong data-stat="snake">0</strong>
-                    <span class="progress-achievement" data-achievement="snake"></span>
-                </article>
-                <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">🔢</span>
-                    <h3 data-key="record2048">2048 Best Score</h3>
-                    <strong data-stat="g2048">0</strong>
-                    <span class="progress-achievement" data-achievement="g2048"></span>
-                </article>
-                <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">🐤</span>
-                    <h3 data-key="recordFlappy">Flappy Best Score</h3>
-                    <strong data-stat="flappy">0</strong>
-                    <span class="progress-achievement" data-achievement="flappy"></span>
-                </article>
-                <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">❎</span>
-                    <h3 data-key="recordTtt">Tic Tac Toe Rounds</h3>
-                    <strong data-stat="ttt">0</strong>
-                    <span class="progress-achievement" data-achievement="ttt"></span>
-                </article>
-                <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">🃏</span>
-                    <h3 data-key="recordSolitaire">Solitaire Wins</h3>
-                    <strong data-stat="solitaire">0</strong>
-                    <span class="progress-achievement" data-achievement="solitaire"></span>
-                </article>
-                <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">⚫</span>
-                    <h3 data-key="recordGomoku">Gomoku Wins</h3>
+                    <div class="progress-card-top">
+                        <h3 data-key="recordGomoku">Gomoku Wins</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 4v16M14.5 4v16M4 9.5h16M4 14.5h16"/><circle cx="9.5" cy="9.5" r="2" fill="currentColor"/></svg></span>
+                    </div>
                     <strong data-stat="gomoku">0</strong>
                     <span class="progress-achievement" data-achievement="gomoku"></span>
                 </article>
                 <article class="progress-card">
-                    <span class="progress-icon" aria-hidden="true">⭐</span>
-                    <h3 data-key="recordPlatformer">Starbound Best</h3>
-                    <strong data-stat="platformer">0</strong>
-                    <span class="progress-achievement" data-achievement="platformer"></span>
+                    <div class="progress-card-top">
+                        <h3 data-key="recordSnake">Snake High Score</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h6v-6h6V7"/><circle cx="19" cy="7" r="1.5" fill="currentColor"/><circle cx="6" cy="7" r="2"/></svg></span>
+                    </div>
+                    <strong data-stat="snake">0</strong>
+                    <span class="progress-achievement" data-achievement="snake"></span>
+                </article>
+                <article class="progress-card">
+                    <div class="progress-card-top">
+                        <h3 data-key="recordSolitaire">Solitaire Clears</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="11" height="16" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/></svg></span>
+                    </div>
+                    <strong data-stat="solitaire">0</strong>
+                    <span class="progress-achievement" data-achievement="solitaire"></span>
+                </article>
+                <article class="progress-card">
+                    <div class="progress-card-top">
+                        <h3 data-key="record2048">2048 Best Score</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5" fill="currentColor"/></svg></span>
+                    </div>
+                    <strong data-stat="g2048">0</strong>
+                    <span class="progress-achievement" data-achievement="g2048"></span>
+                </article>
+                <article class="progress-card">
+                    <div class="progress-card-top">
+                        <h3 data-key="recordFlappy">Flappy Best</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13c4-5 9-6 15-4l3-2-1 5c-3 4-8 6-14 5l-3-4z"/><path d="M9 12l4-2"/></svg></span>
+                    </div>
+                    <strong data-stat="flappy">0</strong>
+                    <span class="progress-achievement" data-achievement="flappy"></span>
+                </article>
+                <article class="progress-card">
+                    <div class="progress-card-top">
+                        <h3 data-key="recordTtt">Tic-Tac-Toe Rounds</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 5l5 5M10 5l-5 5"/><circle cx="16.5" cy="16.5" r="3"/><path d="M12 4v16M4 12h16" opacity="0.35"/></svg></span>
+                    </div>
+                    <strong data-stat="ttt">0</strong>
+                    <span class="progress-achievement" data-achievement="ttt"></span>
+                </article>
+                <article class="progress-card">
+                    <div class="progress-card-top">
+                        <h3 data-key="recordMemory">Memory Matrix Best</h3>
+                        <span class="progress-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><polygon points="12 4 20 12 12 20 4 12 12 4"/><circle cx="12" cy="12" r="2.2"/></svg></span>
+                    </div>
+                    <strong data-stat="memory">—</strong>
+                    <span class="progress-achievement" data-achievement="memory"></span>
                 </article>
             </div>
-            <p class="progress-privacy" data-key="localProgressPrivacy">Your records stay in this browser and are never uploaded.</p>
+            <p class="progress-privacy" data-key="localProgressPrivacy">All telemetry stays strictly inside this browser and is never transmitted.</p>
         </section>
 
+        <!-- 04 / ARCHITECTURE -->
         <section id="about" class="about-section">
             <div class="section-header">
-                <h2 data-key="aboutTitle">About GameVerse</h2>
-                <p data-key="aboutSubtitle">A small, fast, no-build mini-game hub.</p>
+                <div class="section-kicker" data-key="kickerArch">04 / ARCHITECTURE</div>
+                <h2 data-key="aboutTitle">Engineering Principles</h2>
+                <p data-key="aboutSubtitle">Crafted without frameworks, bundlers, or external runtime dependencies.</p>
             </div>
             <div class="about-content">
-                <p data-key="aboutBody">Built with vanilla HTML/CSS/JS. Toggle theme, switch languages, and enjoy quick games right in your browser.</p>
+                <article class="arch-pillar">
+                    <div class="arch-pillar-num">01</div>
+                    <h3 data-key="archTitle1">Deterministic Algorithms</h3>
+                    <p data-key="archBody1">Fixed-timestep 120Hz platformer physics with automated reachability proofs, 2-ply Gomoku threat search, Minimax Tic-Tac-Toe, and guaranteed-solvable Klondike deals.</p>
+                </article>
+                <article class="arch-pillar">
+                    <div class="arch-pillar-num">02</div>
+                    <h3 data-key="archTitle2">Native Canvas &amp; Audio</h3>
+                    <p data-key="archBody2">HiDPI 2D vector illustration, layered infinite parallax, procedural Web Audio synthesis, and zero external image or audio payloads.</p>
+                </article>
+                <article class="arch-pillar">
+                    <div class="arch-pillar-num">03</div>
+                    <h3 data-key="archTitle3">Offline-First &amp; Accessible</h3>
+                    <p data-key="archBody3">Full keyboard, pointer, and multi-touch support, bilingual localization, dark console mode, and Service Worker offline caching.</p>
+                </article>
             </div>
         </section>
-
     </main>
 
     <footer>
         <div class="footer-content">
             <div class="footer-logo">
                 <h2>Game<span>Verse</span></h2>
-                 <p data-key="yourDestination">Your destination for browser-based mini-games</p>
+                <p data-key="yourDestination">Native browser interactive archive built with vanilla HTML, CSS, and JavaScript.</p>
             </div>
             <div class="footer-links">
-                 <h3 data-key="quickLinks">Quick Links</h3>
+                <h3 data-key="quickLinks">Navigation</h3>
                 <ul>
                     <li><a href="#" data-key="home">Home</a></li>
-                    <li><a href="#games" data-key="games">Games</a></li>
-                    <li><a href="#featured" data-key="featured">Featured</a></li>
-                    <li><a href="#about" data-key="about">About</a></li>
+                    <li><a href="#games" data-key="games">Catalog</a></li>
+                    <li><a href="#featured" data-key="featured">Exhibit</a></li>
+                    <li><a href="#about" data-key="about">Architecture</a></li>
                 </ul>
             </div>
             <div class="footer-newsletter">
-                 <h3 data-key="openSourceTitle">Open Source</h3>
-                <p data-key="openSourceBody">GameVerse runs entirely in your browser. Star the project or contribute a new game on GitHub.</p>
-                <a href="https://github.com/kaid666666/gameverse-mini-hub" class="btn github-btn" target="_blank" rel="noopener noreferrer"><i class="fab fa-github" aria-hidden="true"></i><span data-key="starOnGitHub">Star on GitHub</span></a>
+                <h3 data-key="openSourceTitle">Open Source</h3>
+                <p data-key="openSourceBody">Zero backend, fully inspectable source code hosted on GitHub Pages.</p>
+                <a href="https://github.com/kaid666666/gameverse-mini-hub" class="btn github-btn" target="_blank" rel="noopener noreferrer"><i class="fab fa-github" aria-hidden="true"></i><span data-key="starOnGitHub">View on GitHub</span></a>
             </div>
         </div>
         <div class="footer-bottom">
