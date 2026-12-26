@@ -30,6 +30,8 @@ const translations = {
         platformerTouchLeft: '向左移动',
         platformerTouchRight: '向右移动',
         platformerTouchJump: '跳跃',
+        platformerCombo: '连击 ×{combo}',
+        platformerAllStars: '全收集',
         gomokuTitle: '五子棋', gomokuSubtitle: '五子连线，步步为营。', gomokuBoardLabel: '五子棋棋盘', gomokuBlack: '黑子', gomokuWhite: '白子',
         gomokuHow1: '横、竖或斜线连成五子即可获胜。', gomokuHow2: '黑方先手，人机模式下你执黑。', gomokuHow3: '电脑会主动进攻、封堵威胁，并寻找双重威胁。', gomokuReady: '点击开始后落子', gomokuThinking: '电脑思考中…', gomokuBlackWin: '黑方获胜！', gomokuWhiteWin: '白方获胜！', gomokuDraw: '和棋！',
         ticTacToeSubtitle: '规则简单，快速对局，随时再来一盘。',
@@ -245,8 +247,10 @@ const translations = {
         // 游戏卡片标题
         snake: '贪吃蛇',
         'tic tac toe': '井字棋',
+        gomoku: '五子棋',
         'flappy bird': '飞鸟',
         '2048': '2048',
+        platformer: '星光冲刺',
         solitaire: '纸牌接龙',
         // 预览卡片内文本
         memory: '记忆',
@@ -283,6 +287,8 @@ const translations = {
         platformerTouchLeft: 'Move left',
         platformerTouchRight: 'Move right',
         platformerTouchJump: 'Jump',
+        platformerCombo: 'COMBO ×{combo}',
+        platformerAllStars: 'ALL',
         gomokuTitle: 'Gomoku', gomokuSubtitle: 'Five in a row. Think ahead.', gomokuBoardLabel: 'Gomoku board', gomokuBlack: 'Black', gomokuWhite: 'White',
         gomokuHow1: 'Place five stones in a row horizontally, vertically, or diagonally.', gomokuHow2: 'Black moves first. In computer mode, you are Black.', gomokuHow3: 'The computer attacks, blocks threats, and looks for double threats.', gomokuReady: 'Press Start to begin', gomokuThinking: 'Computer thinking…', gomokuBlackWin: 'Black wins!', gomokuWhiteWin: 'White wins!', gomokuDraw: 'Draw!',
         ticTacToeSubtitle: 'Simple rules, quick rounds, instant rematch.',
@@ -498,8 +504,10 @@ const translations = {
         // Game card titles
         snake: 'Snake',
         'tic tac toe': 'Tic Tac Toe',
+        gomoku: 'Gomoku',
         'flappy bird': 'Flappy Bird',
         '2048': '2048',
+        platformer: 'Starbound Sprint',
         solitaire: 'Solitaire',
         // Preview card text
         memory: 'Memory',

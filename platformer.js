@@ -1074,6 +1074,7 @@
         const gotStars = level ? level.stars.filter(s => s.got).length : 0;
         const totalStars = level ? level.stars.length : 0;
         const lang = getLang();
+        document.title = `GameVerse - ${tr('platformerTitle', '星光冲刺', 'Starbound Sprint')}`;
         const sig = `${lang}|${levelIndex}|${gotStars}/${totalStars}|${score}|${bestScore}|${lives}`;
         if (!force && sig === lastHudSignature) return;
         lastHudSignature = sig;
@@ -1568,7 +1569,8 @@
             spawnRing(level.goal.x + level.goal.w * 0.5, level.goal.y + 24, '#ffe885', 80);
             spawnParticles(level.goal.x + level.goal.w * 0.5, level.goal.y + 24, '#ffe066', 28, 250, 0.2);
             spawnParticles(level.goal.x + level.goal.w * 0.5, level.goal.y + 42, '#99f3ff', 18, 210, 0.18);
-            addScore(clearBonus, level.goal.x + 20, level.goal.y - 12, gotAll ? `+${clearBonus} ★ALL` : `+${clearBonus}`);
+            const allTag = tr('platformerAllStars', '全收集', 'ALL');
+            addScore(clearBonus, level.goal.x + 20, level.goal.y - 12, gotAll ? `+${clearBonus} ★${allTag}` : `+${clearBonus}`);
             updateButtons();
             updateStatus();
 
@@ -2346,10 +2348,11 @@
         // Active combo pill
         if (combo > 1 && comboTimer > 0) {
             ctx.fillStyle = 'rgba(255, 217, 102, 0.92)';
-            ctx.font = '800 13px system-ui, -apple-system, sans-serif';
+            ctx.font = '800 13px system-ui, -apple-system, "Microsoft YaHei", sans-serif';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText(`COMBO ×${combo}`, bx + barW + 22, by + 3);
+            const comboLabel = formatStr(tr('platformerCombo', '连击 ×{combo}', 'COMBO ×{combo}'), { combo });
+            ctx.fillText(comboLabel, bx + barW + 22, by + 3);
         }
 
         ctx.restore();
