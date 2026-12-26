@@ -1,16 +1,119 @@
 <!doctype html>
-<html lang="en"><head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="GameVerse 的原创复古横版平台跳跃游戏。">
-  <title>GameVerse - Starbound Sprint</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="game-page.css"><link rel="stylesheet" href="platformer.css"><link rel="stylesheet" href="vendor/fontawesome/css/icons.min.css">
-</head><body>
-  <header><nav><div class="logo"><h1><a href="index.html" aria-label="GameVerse Home">Game<span>Verse</span></a></h1></div><ul class="nav-links"><li><a href="index.html" data-key="home">Home</a></li><li><a href="index.html#games" data-key="games">Games</a></li></ul><div class="nav-controls"><div class="language-switch"><label for="language-selector" class="sr-only" data-key="languageSelector">Select language</label><select id="language-selector"><option value="zh">中文</option><option value="en">English</option></select></div><button type="button" class="theme-toggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button></div></nav></header>
-  <main class="game-page-main"><div class="game-shell platformer-shell">
-    <h1 data-key="platformerTitle">Starbound Sprint</h1><p class="game-subtitle" data-key="platformerSubtitle">Run, jump, collect stars, and reach the beacon.</p>
-    <div class="game-toolbar"><div class="game-controls"><button class="btn primary-btn" id="platformer-start" data-key="start">Start</button><button class="btn" id="platformer-new" data-key="newGame">New Game</button></div><div id="platformer-status" class="game-status" aria-live="polite"></div></div>
-    <div class="platformer-board-wrap"><canvas id="platformer-canvas" width="960" height="540" aria-label="Starbound Sprint game canvas" data-key-aria-label="platformerCanvasLabel"></canvas><div class="platformer-hud"><span id="platformer-score"></span><span id="platformer-lives"></span><span data-key="platformerControls">← → move · Space jump · P pause</span></div></div>
-    <div class="platformer-howto"><strong data-key="howToPlay">How to Play:</strong><span data-key="platformerHow1">Collect stars, jump on critters, avoid hazards, and touch the beacon.</span></div>
-  </div></main><footer><div class="footer-bottom"><p>&copy; 2025 GameVerse. All Rights Reserved.</p></div></footer>
-  <script src="translations.js" charset="UTF-8"></script><script src="script.js" charset="UTF-8"></script><script src="platformer.js" charset="UTF-8"></script>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GameVerse 的原创横版平台跳跃游戏《星光冲刺》，拥有精准跳跃物理、可验证关卡算法与多主题手绘风 Canvas 场景。">
+  <title>GameVerse - Starbound Sprint</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="game-page.css">
+  <link rel="stylesheet" href="platformer.css">
+  <link rel="stylesheet" href="vendor/fontawesome/css/icons.min.css">
+  <script>
+    (function () {
+      var lang = localStorage.getItem('language') || (navigator.language || navigator.userLanguage || 'en').split('-')[0];
+      document.documentElement.lang = (lang === 'zh' || lang === 'en') ? lang : 'en';
+    })();
+  </script>
+</head>
+<body>
+  <script>try{if(localStorage.getItem('theme')==='dark')document.body.classList.add('dark-theme')}catch(e){}</script>
+  <header>
+    <nav>
+      <div class="logo">
+        <h1><a href="index.html" aria-label="GameVerse Home">Game<span>Verse</span></a></h1>
+      </div>
+      <ul class="nav-links">
+        <li><a href="index.html" data-key="home">Home</a></li>
+        <li><a href="index.html#games" data-key="games">Games</a></li>
+      </ul>
+      <div class="nav-controls">
+        <div class="language-switch">
+          <label for="language-selector" class="sr-only" data-key="languageSelector">Select language</label>
+          <select id="language-selector">
+            <option value="zh" data-key="chineseOption">中文</option>
+            <option value="en" data-key="englishOption">English</option>
+          </select>
+        </div>
+        <button type="button" class="theme-toggle" aria-label="Toggle theme">
+          <i class="fas fa-moon"></i>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="game-page-main">
+    <div class="game-shell platformer-shell">
+      <div class="platformer-header">
+        <div>
+          <h1 data-key="platformerTitle">Starbound Sprint</h1>
+          <p class="game-subtitle" data-key="platformerSubtitle">Run, jump, collect stars, and reach the beacon.</p>
+        </div>
+        <div id="platformer-status" class="game-status platformer-status-pill" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="game-toolbar platformer-toolbar">
+        <div class="game-controls">
+          <button type="button" class="btn primary-btn" id="platformer-start" data-key="start">Start</button>
+          <button type="button" class="btn" id="platformer-new" data-key="newGame">New Game</button>
+          <button type="button" class="btn platformer-sfx-btn" id="platformer-mute" aria-pressed="false" data-key="platformerSoundOn">SFX: On</button>
+        </div>
+        <div class="platformer-meta-pills">
+          <span class="platformer-chip" id="platformer-level"></span>
+          <span class="platformer-chip" id="platformer-stars"></span>
+          <span class="platformer-chip" id="platformer-score"></span>
+          <span class="platformer-chip" id="platformer-best"></span>
+          <span class="platformer-chip platformer-lives-chip" id="platformer-lives"></span>
+        </div>
+      </div>
+
+      <div class="platformer-board-wrap">
+        <canvas
+          id="platformer-canvas"
+          width="960"
+          height="540"
+          aria-label="Starbound Sprint game canvas"
+          data-key-aria-label="platformerCanvasLabel"
+        ></canvas>
+      </div>
+
+      <div class="platformer-touch-controls" aria-label="Touch controls">
+        <div class="platformer-touch-move">
+          <button type="button" class="touch-btn" id="touch-left" aria-label="Move left" data-key-aria-label="platformerTouchLeft">
+            <i class="fas fa-arrow-left" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="touch-btn" id="touch-right" aria-label="Move right" data-key-aria-label="platformerTouchRight">
+            <i class="fas fa-arrow-right" aria-hidden="true"></i>
+          </button>
+        </div>
+        <button type="button" class="touch-btn touch-jump-btn" id="touch-jump" aria-label="Jump" data-key-aria-label="platformerTouchJump">
+          <i class="fas fa-arrow-up" aria-hidden="true"></i>
+          <span data-key="platformerTouchJump">Jump</span>
+        </button>
+      </div>
+
+      <div class="platformer-howto">
+        <div class="platformer-controls-line">
+          <i class="fas fa-keyboard" aria-hidden="true"></i>
+          <span data-key="platformerControls">← → / AD move · Space/W jump (double-jump) · P pause</span>
+        </div>
+        <div class="platformer-tips-line">
+          <strong data-key="howToPlay">How to Play:</strong>
+          <span data-key="platformerHow1">Tap for a short hop, hold to jump higher, and tap again mid-air to double-jump. Use spring pads, stomp critters, light checkpoints, and reach the beacon.</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-bottom">
+      <p>&copy; 2025 GameVerse. All Rights Reserved.</p>
+    </div>
+  </footer>
+
+  <script src="translations.js" charset="UTF-8"></script>
+  <script src="script.js" charset="UTF-8"></script>
+  <script src="platformer.js" charset="UTF-8"></script>
+</body>
+</html>
