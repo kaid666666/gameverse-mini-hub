@@ -1709,3 +1709,10 @@ body.dark-theme .hero-content, body.dark-theme .game-card, body.dark-theme .feat
     section { padding-block: 2.5rem; }
     .featured-memory-board { gap: .55rem; padding: .65rem; }
 }
+
+.platformer-preview{background:linear-gradient(180deg,#75c8f5 0 58%,#8bcf96 58%);position:relative;padding:1rem;}
+.platformer-mini-scene{position:relative;width:82%;height:82%;margin:auto;border-bottom:12px solid #6eae68;overflow:hidden;background:linear-gradient(180deg,#bde7ff,#ffe0a8);}
+.platformer-mini-hero{position:absolute;left:22%;bottom:25%;color:#38506b;font-size:2rem;transform:rotate(-22deg);}
+.platformer-mini-star{position:absolute;left:58%;top:26%;color:#ffe066;font-size:1.6rem;animation:platformerStarFloat 1.4s ease-in-out infinite alternate;}
+.platformer-mini-block{position:absolute;right:14%;bottom:25%;width:28%;height:24%;background:#6eae68;border-top:5px solid #b9e377;border-radius:5px 5px 0 0;}
+@keyframes platformerStarFloat{to{transform:translateY(-6px) scale(1.08)}}

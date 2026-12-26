@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="GameVerse 的原创复古横版平台跳跃游戏。">
+  <title>GameVerse - Starbound Sprint</title><link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="game-page.css"><link rel="stylesheet" href="platformer.css">
+</head><body>
+  <header><nav><div class="logo"><h1><a href="index.html" aria-label="GameVerse Home">Game<span>Verse</span></a></h1></div><ul class="nav-links"><li><a href="index.html" data-key="home">Home</a></li><li><a href="index.html#games" data-key="games">Games</a></li></ul><div class="nav-controls"><div class="language-switch"><label for="language-selector" class="sr-only" data-key="languageSelector">Select language</label><select id="language-selector"><option value="zh">中文</option><option value="en">English</option></select></div><button type="button" class="theme-toggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button></div></nav></header>
+  <main class="game-page-main"><div class="game-shell platformer-shell">
+    <h1 data-key="platformerTitle">Starbound Sprint</h1><p class="game-subtitle" data-key="platformerSubtitle">Run, jump, collect stars, and reach the beacon.</p>
+    <div class="game-toolbar"><div class="game-controls"><button class="btn primary-btn" id="platformer-start" data-key="start">Start</button><button class="btn" id="platformer-new" data-key="newGame">New Game</button></div><div id="platformer-status" class="game-status" aria-live="polite"></div></div>
+    <div class="platformer-board-wrap"><canvas id="platformer-canvas" width="960" height="540" aria-label="Starbound Sprint game canvas" data-key-aria-label="platformerCanvasLabel"></canvas><div class="platformer-hud"><span id="platformer-score"></span><span id="platformer-lives"></span><span data-key="platformerControls">← → move · Space jump · P pause</span></div></div>
+    <div class="platformer-howto"><strong data-key="howToPlay">How to Play:</strong><span data-key="platformerHow1">Collect stars, jump on critters, avoid hazards, and touch the beacon.</span></div>
+  </div></main><footer><div class="footer-bottom"><p>&copy; 2025 GameVerse. All Rights Reserved.</p></div></footer>
+  <script src="translations.js" charset="UTF-8"></script><script src="script.js" charset="UTF-8"></script><script src="platformer.js" charset="UTF-8"></script>
+</body></html>
