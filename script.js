@@ -196,14 +196,18 @@ function updateLocalProgress() {
         g2048: readStoredNumber('g2048BestScore'),
         flappy: readStoredNumber('flappyBestScore'),
         ttt: readStoredNumber('tttGamesPlayed'),
-        solitaire: readStoredNumber('solitaireWins')
+        solitaire: readStoredNumber('solitaireWins'),
+        gomoku: readStoredNumber('gomokuWins'),
+        platformer: readStoredNumber('platformerBestScore')
     };
     const values = {
         snake: String(stats.snake),
         g2048: String(stats.g2048),
         flappy: String(stats.flappy),
         ttt: String(stats.ttt),
-        solitaire: String(stats.solitaire)
+        solitaire: String(stats.solitaire),
+        gomoku: String(stats.gomoku),
+        platformer: String(stats.platformer)
     };
     const memoryMoves = readStoredNumber('memoryBestMoves');
     const memoryTime = readStoredNumber('memoryBestTime');
@@ -215,7 +219,7 @@ function updateLocalProgress() {
         element.textContent = values[element.dataset.stat] ?? '0';
     });
 
-    const goals = { memory: 1, snake: 10, g2048: 2048, flappy: 5, ttt: 5, solitaire: 1 };
+    const goals = { memory: 1, snake: 10, g2048: 2048, flappy: 5, ttt: 5, solitaire: 1, gomoku: 1, platformer: 300 };
     const labels = translations[lang] || translations.en;
     document.querySelectorAll('[data-achievement]').forEach(element => {
         const game = element.dataset.achievement;

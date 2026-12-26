@@ -1,13 +1,212 @@
-.gomoku-wrap { display:grid; gap:1rem; justify-items:center; }
-.gomoku-board { --n:15; width:min(100%, 660px); aspect-ratio:1; display:grid; grid-template-columns:repeat(15,1fr); grid-template-rows:repeat(15,1fr); padding:clamp(12px,2.5vw,24px); border:1px solid rgba(116,72,36,.45); border-radius:14px; background:linear-gradient(145deg,#e6b86b,#d79a4f); box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 12px 30px rgba(87,53,25,.18); }
-.gomoku-cell { position:relative; display:grid; place-items:center; border:0; border-left:1px solid rgba(75,45,20,.62); border-top:1px solid rgba(75,45,20,.62); background:transparent; padding:0; cursor:pointer; min-width:0; min-height:0; }
-.gomoku-cell:nth-child(15n) { border-right:1px solid rgba(75,45,20,.62); }
-.gomoku-cell:nth-last-child(-n+15) { border-bottom:1px solid rgba(75,45,20,.62); }
-.gomoku-cell:focus-visible { outline:3px solid #6c5ce7; outline-offset:1px; z-index:3; }
-.gomoku-cell:hover { background:rgba(108,92,231,.10); }
-.gomoku-stone { width:clamp(15px,4vw,31px); aspect-ratio:1; border-radius:50%; z-index:2; box-shadow:inset -3px -4px 5px rgba(0,0,0,.2),2px 3px 5px rgba(0,0,0,.25); animation:gomokuPlace .16s ease-out; }
-.gomoku-stone.black { background:radial-gradient(circle at 32% 25%,#68717a,#101820 70%); }.gomoku-stone.white { background:radial-gradient(circle at 32% 25%,#fff,#c6ced4 75%); border:1px solid rgba(30,40,50,.2); }
-.gomoku-cell.last .gomoku-stone { outline:3px solid #fd79a8; outline-offset:2px; }.gomoku-cell.win .gomoku-stone { outline:4px solid #00b894; outline-offset:3px; }
-.gomoku-legend { display:flex; gap:1.25rem; color:var(--grey-color); font-weight:700; }.gomoku-legend>span{display:inline-flex;align-items:center;gap:.4rem}.gomoku-legend .gomoku-stone{width:18px}
-@keyframes gomokuPlace { from { transform:scale(.25); opacity:.2; } to { transform:scale(1); opacity:1; } }
-body.dark-theme .gomoku-board { background:linear-gradient(145deg,#9a6b38,#684522); }.gomoku-board[aria-disabled="true"]{cursor:not-allowed}
+/* Gomoku — Tactile 15x15 Wood Board & Stone Styling */
+
+.gomoku-wrap {
+    display: grid;
+    gap: 0.9rem;
+    justify-items: center;
+}
+
+.gomoku-board {
+    --n: 15;
+    width: min(100%, 620px, calc(100vh - 18.5rem));
+    min-width: min(100%, 280px);
+    aspect-ratio: 1;
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    grid-template-rows: repeat(15, 1fr);
+    padding: clamp(10px, 2vw, 22px);
+    border: 1px solid rgba(116, 72, 36, 0.45);
+    border-radius: 16px;
+    background:
+        radial-gradient(circle at 20% 20%, rgba(255, 240, 200, 0.25), transparent 55%),
+        linear-gradient(145deg, #e7bc74, #d19448);
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+        0 14px 34px rgba(87, 53, 25, 0.2);
+}
+
+.gomoku-cell {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    cursor: pointer;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* Crisp center-crossing grid lines for authentic intersection feel */
+.gomoku-cell::before,
+.gomoku-cell::after {
+    content: '';
+    position: absolute;
+    background: rgba(75, 45, 20, 0.58);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.gomoku-cell::before {
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    transform: translateY(-0.5px);
+}
+
+.gomoku-cell::after {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    width: 1px;
+    transform: translateX(-0.5px);
+}
+
+.gomoku-cell[data-col="0"]::before { left: 50%; }
+.gomoku-cell[data-col="14"]::before { right: 50%; }
+.gomoku-cell[data-row="0"]::after { top: 50%; }
+.gomoku-cell[data-row="14"]::after { bottom: 50%; }
+
+/* Traditional star points (天元 & 四星) */
+.gomoku-cell.star-point:not(.occupied) .gomoku-star-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(65, 36, 14, 0.78);
+    z-index: 1;
+    pointer-events: none;
+}
+
+.gomoku-cell:focus-visible {
+    outline: 3px solid #6c5ce7;
+    outline-offset: -1px;
+    border-radius: 6px;
+    z-index: 4;
+}
+
+.gomoku-cell:not(:disabled):hover::after,
+.gomoku-cell:not(:disabled):hover::before {
+    background: rgba(75, 45, 20, 0.85);
+}
+
+/* Ghost stone preview on hover */
+.gomoku-cell:not(:disabled):not(.occupied):hover .gomoku-preview-dot {
+    opacity: 0.42;
+    transform: scale(1);
+}
+
+.gomoku-preview-dot {
+    position: absolute;
+    width: 78%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    opacity: 0;
+    transform: scale(0.75);
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+.gomoku-board[data-turn="black"] .gomoku-preview-dot {
+    background: #1a232c;
+}
+
+.gomoku-board[data-turn="white"] .gomoku-preview-dot {
+    background: #ffffff;
+    border: 1px solid rgba(30, 40, 50, 0.35);
+}
+
+.gomoku-stone {
+    width: 82%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    z-index: 3;
+    position: relative;
+    box-shadow:
+        inset -3px -4px 5px rgba(0, 0, 0, 0.22),
+        1px 2px 4px rgba(0, 0, 0, 0.28);
+    animation: gomokuPlace 0.15s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gomoku-stone.black {
+    background: radial-gradient(circle at 32% 26%, #68737e, #121a22 72%);
+}
+
+.gomoku-stone.white {
+    background: radial-gradient(circle at 32% 26%, #ffffff, #ccd3d9 78%);
+    border: 1px solid rgba(30, 40, 50, 0.22);
+}
+
+.gomoku-cell.last .gomoku-stone::after {
+    content: '';
+    position: absolute;
+    inset: 34%;
+    border-radius: 50%;
+    background: #fd79a8;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.65);
+}
+
+.gomoku-cell.win .gomoku-stone {
+    outline: 3px solid #00b894;
+    outline-offset: 2px;
+    box-shadow: 0 0 12px rgba(0, 184, 148, 0.55);
+}
+
+.gomoku-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem 1.4rem;
+    color: var(--grey-color);
+    font-weight: 700;
+    font-size: 0.94rem;
+}
+
+.gomoku-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+
+.gomoku-legend .gomoku-stone {
+    width: 18px;
+    height: 18px;
+    animation: none;
+}
+
+.gomoku-moves {
+    font-variant-numeric: tabular-nums;
+}
+
+@keyframes gomokuPlace {
+    from {
+        transform: scale(0.35);
+        opacity: 0.25;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+body.dark-theme .gomoku-board {
+    background:
+        radial-gradient(circle at 20% 20%, rgba(255, 224, 178, 0.1), transparent 55%),
+        linear-gradient(145deg, #9b6c39, #6b4723);
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+body.dark-theme .gomoku-cell::before,
+body.dark-theme .gomoku-cell::after {
+    background: rgba(28, 17, 7, 0.65);
+}
+
+body.dark-theme .gomoku-cell.star-point:not(.occupied) .gomoku-star-dot {
+    background: rgba(25, 14, 6, 0.85);
+}
+
+.gomoku-board[aria-disabled="true"] {
+    cursor: not-allowed;
+}

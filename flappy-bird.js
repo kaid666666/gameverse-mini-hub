@@ -192,6 +192,7 @@
                 if (score > best) {
                     best = score;
                     writeBest(best);
+                    document.dispatchEvent(new Event('gameverseStatsUpdated'));
                 }
                 setHud();
                 if (score % 5 === 0) {
@@ -243,6 +244,28 @@
             ctx.fillStyle = pipe; ctx.fillRect(p.x, 0, pipeW, topH); ctx.fillRect(p.x, botY, pipeW, H - 40 - botY);
             ctx.fillStyle = isDark ? '#72f1bf' : '#a5f3c6'; ctx.fillRect(p.x + 10, 0, 6, Math.max(0, topH - 14)); ctx.fillRect(p.x + 10, botY + 14, 6, Math.max(0, H - 54 - botY));
             ctx.fillStyle = isDark ? '#0d5c4d' : '#0b7653'; ctx.fillRect(p.x - 7, topH - 15, pipeW + 14, 15); ctx.fillRect(p.x - 7, botY, pipeW + 14, 15);
+        }
+        // scrolling grass-and-earth ground band matching the H - 40 collision floor
+        const groundY = H - 40;
+        const groundGrad = ctx.createLinearGradient(0, groundY, 0, H);
+        groundGrad.addColorStop(0, isDark ? '#3a2d24' : '#d7b377');
+        groundGrad.addColorStop(1, isDark ? '#241b16' : '#b88b4a');
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, groundY, W, 40);
+        ctx.fillStyle = isDark ? '#277a58' : '#58b368';
+        ctx.fillRect(0, groundY, W, 10);
+        ctx.fillStyle = isDark ? '#39a377' : '#85d67c';
+        ctx.fillRect(0, groundY, W, 3);
+        const stripeOffset = running && !paused ? Math.floor((performance.now() * 0.12) % 28) : 0;
+        ctx.fillStyle = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.22)';
+        for (let gx = -stripeOffset; gx < W + 28; gx += 28) {
+            ctx.beginPath();
+            ctx.moveTo(gx, groundY + 10);
+            ctx.lineTo(gx + 10, groundY + 2);
+            ctx.lineTo(gx + 18, groundY + 2);
+            ctx.lineTo(gx + 8, groundY + 10);
+            ctx.closePath();
+            ctx.fill();
         }
         // animated dust/bird trail
         if (running && !paused) particles.push({x:birdX-18,y:birdY+6,life:1});

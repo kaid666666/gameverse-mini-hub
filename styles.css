@@ -805,7 +805,7 @@ body.dark-theme .memory-result {
 
 .progress-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 1rem;
 }
 
@@ -1693,10 +1693,44 @@ body.dark-theme .game-thumb {
 }
 
 /* Gomoku preview */
-.gomoku-preview { background: linear-gradient(145deg,#dca65d,#b87838); display:grid; place-items:center; padding:1rem; }
-.gomoku-mini-board { width:78%; aspect-ratio:1; display:grid; grid-template-columns:repeat(5,1fr); gap:.18rem; padding:.45rem; background:#d9a05b; box-shadow:inset 0 0 0 1px rgba(75,45,20,.4); }
-.gomoku-mini-board i { display:grid; place-items:center; font-style:normal; font-size:clamp(.9rem,3vw,1.7rem); color:#18232b; text-shadow:0 2px 3px rgba(0,0,0,.25); }
-.gomoku-mini-board i:nth-child(even){color:#f7f8fa}
+.gomoku-preview {
+    background: linear-gradient(145deg, #e2b167, #bc7c39);
+    display: grid;
+    place-items: center;
+    padding: 0.85rem;
+}
+
+.gomoku-mini-board {
+    width: 72%;
+    max-width: 170px;
+    aspect-ratio: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 0.2rem;
+    padding: 0.45rem;
+    border-radius: 10px;
+    background:
+        repeating-linear-gradient(0deg, rgba(75, 45, 20, 0.22) 0 1px, transparent 1px 33.3%),
+        repeating-linear-gradient(90deg, rgba(75, 45, 20, 0.22) 0 1px, transparent 1px 33.3%),
+        #dfb068;
+    box-shadow: inset 0 0 0 1px rgba(75, 45, 20, 0.45), 0 6px 14px rgba(70, 42, 16, 0.22);
+}
+
+.gomoku-mini-board i {
+    display: grid;
+    place-items: center;
+    font-style: normal;
+    font-size: clamp(1.1rem, 3.2vw, 1.85rem);
+    line-height: 1;
+    color: #17212b;
+    text-shadow: 0 2px 3px rgba(0, 0, 0, 0.28);
+}
+
+.gomoku-mini-board i:nth-child(even) {
+    color: #f8fafc;
+    text-shadow: 0 2px 4px rgba(0, 0, 0, 0.32);
+}
 
 /* Phase 1 product shell */
 .featured-memory-board { min-height: 300px; width: 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; background: rgba(255, 255, 255, .28); border: 2px solid rgba(108, 92, 231, .28); border-radius: 16px; padding: 1rem; }
@@ -1710,9 +1744,135 @@ body.dark-theme .hero-content, body.dark-theme .game-card, body.dark-theme .feat
     .featured-memory-board { gap: .55rem; padding: .65rem; }
 }
 
-.platformer-preview{background:linear-gradient(180deg,#75c8f5 0 58%,#8bcf96 58%);position:relative;padding:1rem;}
-.platformer-mini-scene{position:relative;width:82%;height:82%;margin:auto;border-bottom:12px solid #6eae68;overflow:hidden;background:linear-gradient(180deg,#bde7ff,#ffe0a8);}
-.platformer-mini-hero{position:absolute;left:22%;bottom:25%;color:#38506b;font-size:2rem;transform:rotate(-22deg);}
-.platformer-mini-star{position:absolute;left:58%;top:26%;color:#ffe066;font-size:1.6rem;animation:platformerStarFloat 1.4s ease-in-out infinite alternate;}
-.platformer-mini-block{position:absolute;right:14%;bottom:25%;width:28%;height:24%;background:#6eae68;border-top:5px solid #b9e377;border-radius:5px 5px 0 0;}
-@keyframes platformerStarFloat{to{transform:translateY(-6px) scale(1.08)}}
+/* Starbound Sprint rich illustrated card preview */
+.platformer-preview {
+    position: relative;
+    padding: 0;
+    background: linear-gradient(180deg, #56a8e8 0%, #9bd5f7 56%, #fce0b1 100%);
+}
+
+.platformer-mini-scene {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.platformer-mini-sun {
+    position: absolute;
+    right: 14%;
+    top: 14%;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: #fff5cc;
+    box-shadow: 0 0 0 12px rgba(255, 232, 168, 0.32);
+}
+
+.platformer-mini-hill {
+    position: absolute;
+    bottom: -14%;
+    border-radius: 50% 50% 0 0;
+}
+
+.platformer-mini-hill.hill-far {
+    left: -12%;
+    width: 72%;
+    height: 48%;
+    background: #76ab93;
+}
+
+.platformer-mini-hill.hill-near {
+    right: -14%;
+    width: 76%;
+    height: 42%;
+    background: #4e8c6e;
+}
+
+.platformer-mini-ledge {
+    position: absolute;
+    height: 16%;
+    border-radius: 7px 7px 6px 6px;
+    background: linear-gradient(180deg, #74bd61 0 36%, #6f5742 36% 100%);
+    box-shadow: 0 6px 12px rgba(26, 46, 38, 0.25);
+}
+
+.platformer-mini-ledge.ledge-left {
+    left: 8%;
+    bottom: 14%;
+    width: 34%;
+}
+
+.platformer-mini-ledge.ledge-right {
+    right: 8%;
+    bottom: 28%;
+    width: 38%;
+}
+
+.platformer-mini-hero {
+    position: absolute;
+    left: 29%;
+    bottom: 36%;
+    width: 16px;
+    height: 22px;
+    border-radius: 6px 6px 4px 4px;
+    background: linear-gradient(180deg, #fce0bd 0 42%, #ff6b6b 42% 54%, #2f4b73 54% 100%);
+    box-shadow: 0 4px 8px rgba(24, 39, 60, 0.3);
+    animation: platformerHeroHop 1.6s ease-in-out infinite alternate;
+}
+
+.platformer-mini-hero::before {
+    content: '';
+    position: absolute;
+    right: 12px;
+    top: 9px;
+    width: 13px;
+    height: 4px;
+    border-radius: 99px;
+    background: #ff6b6b;
+    transform: rotate(16deg);
+}
+
+.platformer-mini-star {
+    position: absolute;
+    color: #ffe066;
+    font-size: 1.15rem;
+    text-shadow: 0 0 10px rgba(255, 224, 102, 0.85);
+    animation: platformerStarFloat 1.4s ease-in-out infinite alternate;
+}
+
+.platformer-mini-star.star-1 { left: 45%; top: 24%; }
+.platformer-mini-star.star-2 { left: 57%; top: 18%; animation-delay: 0.35s; }
+
+.platformer-mini-beacon {
+    position: absolute;
+    right: 17%;
+    bottom: 43%;
+    width: 6px;
+    height: 28%;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #ffe885, #c89b3c);
+    box-shadow: 0 -10px 16px 4px rgba(255, 232, 133, 0.55);
+}
+
+.platformer-mini-beacon::before {
+    content: '✦';
+    position: absolute;
+    top: -15px;
+    left: -5px;
+    color: #fff5bf;
+    font-size: 1rem;
+}
+
+body.dark-theme .platformer-preview {
+    background: linear-gradient(180deg, #162246 0%, #2b3f70 58%, #5e507c 100%);
+}
+
+@keyframes platformerStarFloat {
+    to { transform: translateY(-6px) scale(1.1); }
+}
+
+@keyframes platformerHeroHop {
+    0% { transform: translate(0, 0) rotate(-6deg); }
+    100% { transform: translate(18px, -16px) rotate(8deg); }
+}

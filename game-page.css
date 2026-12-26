@@ -182,7 +182,8 @@ body.dark-theme .game-status {
 }
 
 /* Solitaire keeps instructions below the board at every zoom level. */
-.game-grid.solitaire-grid,`r`n.game-grid.gomoku-grid {
+.game-grid.solitaire-grid,
+.game-grid.gomoku-grid {
     grid-template-columns: minmax(0, 1fr) !important;
 }
 
@@ -275,8 +276,25 @@ body.dark-theme .ttt-cell {
 }
 
 .ttt-cell.win {
-    background: rgba(0, 184, 148, 0.12);
-    border-color: rgba(0, 184, 148, 0.55);
+    background: rgba(0, 184, 148, 0.14);
+    border-color: rgba(0, 184, 148, 0.6);
+    transform: scale(1.03);
+}
+
+.ttt-cell.mark-x {
+    color: var(--primary-color);
+}
+
+.ttt-cell.mark-o {
+    color: #e17055;
+}
+
+body.dark-theme .ttt-cell.mark-x {
+    color: var(--primary-light);
+}
+
+body.dark-theme .ttt-cell.mark-o {
+    color: #fab1a0;
 }
 
 /* Snake */

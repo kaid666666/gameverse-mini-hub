@@ -3,10 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="GameVerse 是一个支持中英文与深浅主题切换的轻量浏览器小游戏合集，包含记忆配对、贪吃蛇、2048、井字棋、飞鸟和纸牌接龙。">
+    <meta name="description" content="GameVerse 是一个支持中英文与深浅主题切换的轻量浏览器小游戏合集，包含记忆配对、贪吃蛇、2048、井字棋、五子棋、飞鸟、星光冲刺和纸牌接龙。">
     <meta name="theme-color" content="#6c5ce7">
     <meta property="og:title" content="GameVerse — Open Source Browser Mini Games">
-    <meta property="og:description" content="Six polished mini-games, bilingual UI, dark mode, mobile controls, and zero backend dependencies.">
+    <meta property="og:description" content="Eight polished mini-games, bilingual UI, dark mode, mobile controls, and zero backend dependencies.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://kaid666666.github.io/gameverse-mini-hub/">
     <meta property="og:image" content="https://kaid666666.github.io/gameverse-mini-hub/assets/gameverse-preview.webp">
@@ -287,8 +287,21 @@
                         </div>
                     </div>
                 </div>
-                                 <div class="game-card" data-category="arcade">
-                    <div class="game-thumb platformer-preview"><div class="platformer-mini-scene"><span class="platformer-mini-hero">◆</span><span class="platformer-mini-star">✦</span><span class="platformer-mini-block"></span></div><div class="game-overlay"><a href="platformer.html" class="play-btn" data-key="playNow">Play Now</a></div></div>
+                <div class="game-card" data-category="arcade">
+                    <div class="game-thumb platformer-preview">
+                        <div class="platformer-mini-scene">
+                            <span class="platformer-mini-sun"></span>
+                            <span class="platformer-mini-hill hill-far"></span>
+                            <span class="platformer-mini-hill hill-near"></span>
+                            <span class="platformer-mini-ledge ledge-left"></span>
+                            <span class="platformer-mini-ledge ledge-right"></span>
+                            <span class="platformer-mini-hero"></span>
+                            <span class="platformer-mini-star star-1">★</span>
+                            <span class="platformer-mini-star star-2">★</span>
+                            <span class="platformer-mini-beacon"></span>
+                        </div>
+                        <div class="game-overlay"><a href="platformer.html" class="play-btn" data-key="playNow">Play Now</a></div>
+                    </div>
                     <div class="game-info"><h3 data-key-title="platformer">Starbound Sprint</h3><div class="game-meta"><span class="category" data-key-category="arcade">Arcade</span><span class="difficulty medium" data-key-difficulty="medium">Medium</span></div></div>
                 </div><div class="game-card" data-category="card">
                     <div class="game-thumb">
@@ -355,6 +368,18 @@
                     <h3 data-key="recordSolitaire">Solitaire Wins</h3>
                     <strong data-stat="solitaire">0</strong>
                     <span class="progress-achievement" data-achievement="solitaire"></span>
+                </article>
+                <article class="progress-card">
+                    <span class="progress-icon" aria-hidden="true">⚫</span>
+                    <h3 data-key="recordGomoku">Gomoku Wins</h3>
+                    <strong data-stat="gomoku">0</strong>
+                    <span class="progress-achievement" data-achievement="gomoku"></span>
+                </article>
+                <article class="progress-card">
+                    <span class="progress-icon" aria-hidden="true">⭐</span>
+                    <h3 data-key="recordPlatformer">Starbound Best</h3>
+                    <strong data-stat="platformer">0</strong>
+                    <span class="progress-achievement" data-achievement="platformer"></span>
                 </article>
             </div>
             <p class="progress-privacy" data-key="localProgressPrivacy">Your records stay in this browser and are never uploaded.</p>

@@ -83,6 +83,8 @@
                 { cell: i + 1, value: cells[i] || tr.emptyCell || (lang === 'zh' ? '空白' : 'empty') }
             ));
             btn.textContent = cells[i] ? cells[i] : '';
+            if (cells[i] === 'X') btn.classList.add('mark-x');
+            else if (cells[i] === 'O') btn.classList.add('mark-o');
             btn.disabled = finished || Boolean(cells[i]);
             btn.addEventListener('click', onCellClick);
             boardEl.appendChild(btn);
@@ -129,38 +131,51 @@
         return true;
     }
 
+    function minimax(state, depth, isMax) {
+        for (const [a, b, c] of LINES) {
+            if (state[a] && state[a] === state[b] && state[a] === state[c]) {
+                return state[a] === 'O' ? 10 - depth : depth - 10;
+            }
+        }
+        if (state.every(Boolean)) return 0;
+
+        if (isMax) {
+            let best = -Infinity;
+            for (let i = 0; i < 9; i++) {
+                if (state[i]) continue;
+                state[i] = 'O';
+                best = Math.max(best, minimax(state, depth + 1, false));
+                state[i] = null;
+            }
+            return best;
+        }
+        let best = Infinity;
+        for (let i = 0; i < 9; i++) {
+            if (state[i]) continue;
+            state[i] = 'X';
+            best = Math.min(best, minimax(state, depth + 1, true));
+            state[i] = null;
+        }
+        return best;
+    }
+
     function chooseCpuMove() {
-        const cpu = 'O';
-        const human = 'X';
-
-        // win
-        for (const [a, b, c] of LINES) {
-            const line = [a, b, c];
-            const marks = line.map(i => cells[i]);
-            if (marks.filter(m => m === cpu).length === 2 && marks.includes(null)) {
-                return line[marks.indexOf(null)];
+        const state = cells.slice();
+        let bestScore = -Infinity;
+        let bestMoves = [];
+        for (let i = 0; i < 9; i++) {
+            if (state[i]) continue;
+            state[i] = 'O';
+            const score = minimax(state, 0, false);
+            state[i] = null;
+            if (score > bestScore) {
+                bestScore = score;
+                bestMoves = [i];
+            } else if (score === bestScore) {
+                bestMoves.push(i);
             }
         }
-
-        // block
-        for (const [a, b, c] of LINES) {
-            const line = [a, b, c];
-            const marks = line.map(i => cells[i]);
-            if (marks.filter(m => m === human).length === 2 && marks.includes(null)) {
-                return line[marks.indexOf(null)];
-            }
-        }
-
-        // center
-        if (!cells[4]) return 4;
-
-        // corner
-        const corners = [0, 2, 6, 8].filter(i => !cells[i]);
-        if (corners.length) return corners[Math.floor(Math.random() * corners.length)];
-
-        // any
-        const empty = cells.map((v, i) => (v ? null : i)).filter(v => v != null);
-        return empty.length ? empty[Math.floor(Math.random() * empty.length)] : null;
+        return bestMoves.length ? bestMoves[Math.floor(Math.random() * bestMoves.length)] : null;
     }
 
     function maybeCpuTurn() {

@@ -915,6 +915,7 @@
     function writeBest(v) {
         try {
             localStorage.setItem(BEST_KEY, String(v));
+            document.dispatchEvent(new Event('gameverseStatsUpdated'));
         } catch (_) {}
     }
 
