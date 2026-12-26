@@ -1,12 +1,10 @@
 .gomoku-wrap { display:grid; gap:1rem; justify-items:center; }
 .gomoku-board { --n:15; width:min(100%, 660px); aspect-ratio:1; display:grid; grid-template-columns:repeat(15,1fr); grid-template-rows:repeat(15,1fr); padding:clamp(12px,2.5vw,24px); border:1px solid rgba(116,72,36,.45); border-radius:14px; background:linear-gradient(145deg,#e6b86b,#d79a4f); box-shadow:inset 0 0 0 1px rgba(255,255,255,.28),0 12px 30px rgba(87,53,25,.18); }
-.gomoku-cell { position:relative; display:grid; place-items:center; border:0; background:transparent; padding:0; cursor:pointer; min-width:0; min-height:0; }
-.gomoku-cell::before { content:''; position:absolute; width:100%; height:1px; background:rgba(75,45,20,.6); }
-.gomoku-cell::after { content:''; position:absolute; width:1px; height:100%; background:rgba(75,45,20,.6); }
-.gomoku-cell:first-child::before { left:50%; width:50%; }.gomoku-cell:nth-child(15n)::before { width:50%; }
-.gomoku-cell:nth-child(-n+15)::after { top:50%; height:50%; }.gomoku-cell:nth-last-child(-n+15)::after { height:50%; }
+.gomoku-cell { position:relative; display:grid; place-items:center; border:0; border-left:1px solid rgba(75,45,20,.62); border-top:1px solid rgba(75,45,20,.62); background:transparent; padding:0; cursor:pointer; min-width:0; min-height:0; }
+.gomoku-cell:nth-child(15n) { border-right:1px solid rgba(75,45,20,.62); }
+.gomoku-cell:nth-last-child(-n+15) { border-bottom:1px solid rgba(75,45,20,.62); }
 .gomoku-cell:focus-visible { outline:3px solid #6c5ce7; outline-offset:1px; z-index:3; }
-.gomoku-cell:hover::before,.gomoku-cell:hover::after { background:#6c5ce7; }
+.gomoku-cell:hover { background:rgba(108,92,231,.10); }
 .gomoku-stone { width:clamp(15px,4vw,31px); aspect-ratio:1; border-radius:50%; z-index:2; box-shadow:inset -3px -4px 5px rgba(0,0,0,.2),2px 3px 5px rgba(0,0,0,.25); animation:gomokuPlace .16s ease-out; }
 .gomoku-stone.black { background:radial-gradient(circle at 32% 25%,#68717a,#101820 70%); }.gomoku-stone.white { background:radial-gradient(circle at 32% 25%,#fff,#c6ced4 75%); border:1px solid rgba(30,40,50,.2); }
 .gomoku-cell.last .gomoku-stone { outline:3px solid #fd79a8; outline-offset:2px; }.gomoku-cell.win .gomoku-stone { outline:4px solid #00b894; outline-offset:3px; }
