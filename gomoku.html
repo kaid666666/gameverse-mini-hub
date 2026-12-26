@@ -10,13 +10,20 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="game-page.css">
   <link rel="stylesheet" href="gomoku.css">
+  <link rel="stylesheet" href="vendor/fontawesome/css/icons.min.css">
   <script>
     (() => { const lang = (localStorage.getItem('language') || navigator.language || 'en').split('-')[0]; document.documentElement.lang = ['zh', 'en'].includes(lang) ? lang : 'en'; })();
   </script>
 </head>
 <body>
   <script>try { if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-theme'); } catch (_) {}</script>
-  <header><nav><div class="logo"><h1><a href="index.html" aria-label="GameVerse Home">Game<span>Verse</span></a></h1></div><ul class="nav-links"><li><a href="index.html" data-key="home">Home</a></li><li><a href="index.html#games" data-key="games">Games</a></li></ul><div class="nav-controls"><div class="language-switch"><label for="language-selector" class="sr-only" data-key="languageSelector">Select language</label><select id="language-selector" aria-label="Select language"><option value="zh" data-key="chineseOption">中文</option><option value="en" data-key="englishOption">English</option></select></div><button type="button" class="theme-toggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button></div></nav></header>
+    <header>
+        <nav>
+            <div class="logo"><h1><a href="index.html" aria-label="GameVerse Home">Game<span>Verse</span></a></h1></div>
+            <ul class="nav-links"><li><a href="index.html" data-key="home">Home</a></li><li><a href="index.html#games" data-key="games">Games</a></li></ul>
+            <div class="nav-controls"><div class="language-switch"><label for="language-selector" class="sr-only" data-key="languageSelector">Select language</label><select id="language-selector" aria-label="Select language"><option value="zh" data-key="chineseOption">中文</option><option value="en" data-key="englishOption">English</option></select></div><button type="button" class="theme-toggle" aria-label="Toggle theme"><i class="fas fa-moon"></i></button></div>
+        </nav>
+    </header>
   <main class="game-page-main"><div class="game-shell">
     <h1 data-key="gomokuTitle">Gomoku</h1><p class="game-subtitle" data-key="gomokuSubtitle">Five in a row. Think ahead.</p>
     <div class="game-toolbar"><div class="game-controls"><label for="gomoku-mode" data-key="mode">Mode</label><select id="gomoku-mode"><option value="cpu" data-key="vsComputer">Vs Computer</option><option value="two" data-key="twoPlayers">Two Players</option></select><button type="button" class="btn primary-btn" id="gomoku-start" data-key="start">Start</button><button type="button" class="btn" id="gomoku-new" data-key="newGame">New Game</button></div><div id="gomoku-status" class="game-status" aria-live="polite"></div></div>
