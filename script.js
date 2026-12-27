@@ -680,9 +680,50 @@ function initCursorBreathEffect() {
         return null;
     }
 
+    // Offscreen Eulerian fluid grid canvas for seamless volumetric bilinear smoke rendering
+    const fluidCanvas = document.createElement('canvas');
+    const fluidCtx = fluidCanvas.getContext('2d');
+    if (!fluidCtx) {
+        canvas.remove();
+        return null;
+    }
+
     let vw = window.innerWidth;
     let vh = window.innerHeight;
     let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    // 2D Stable-Fluids Navier-Stokes grid (incompressible velocity + vorticity confinement + smoke density)
+    let GW = 176;
+    let GH = 108;
+    let N = GW * GH;
+    let u = new Float32Array(N);
+    let v = new Float32Array(N);
+    let u0 = new Float32Array(N);
+    let v0 = new Float32Array(N);
+    let dens = new Float32Array(N);
+    let dens0 = new Float32Array(N);
+    let curl = new Float32Array(N);
+    let div = new Float32Array(N);
+    let pres = new Float32Array(N);
+    let imgData = null;
+
+    function allocGrid() {
+        GW = 176;
+        GH = Math.max(84, Math.min(128, Math.round(GW * (vh / Math.max(1, vw)))));
+        N = GW * GH;
+        fluidCanvas.width = GW;
+        fluidCanvas.height = GH;
+        imgData = fluidCtx.createImageData(GW, GH);
+        u = new Float32Array(N);
+        v = new Float32Array(N);
+        u0 = new Float32Array(N);
+        v0 = new Float32Array(N);
+        dens = new Float32Array(N);
+        dens0 = new Float32Array(N);
+        curl = new Float32Array(N);
+        div = new Float32Array(N);
+        pres = new Float32Array(N);
+    }
 
     function resize() {
         vw = window.innerWidth;
@@ -691,22 +732,21 @@ function initCursorBreathEffect() {
         canvas.width = Math.round(vw * dpr);
         canvas.height = Math.round(vh * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        allocGrid();
     }
     resize();
     window.addEventListener('resize', resize, { passive: true });
 
-    const puffs = [];      // Soft visible misty breath clouds
-    const wisps = [];      // Curling silky airflow ribbons
-    const embers = [];     // Windblown ink/ash motes from scattered characters
+    const embers = [];     // Fine ink-dust motes that coalesce back as characters reform
     const heroAshes = [];  // Smooth ash-factor tweens for .ink-hero-title .ink-char
 
     let rafId = 0;
     let lastTs = 0;
+    let simClock = 0;
     let prevX = null;
     let prevY = null;
     let smoothVx = 1;
     let smoothVy = 0;
-    let lastEmitTs = 0;
     let lastHitTs = 0;
 
     function ensureLoop() {
@@ -722,49 +762,211 @@ function initCursorBreathEffect() {
         return document.body.classList.contains('dark-theme') ? '242, 238, 230' : '22, 25, 31';
     }
 
-    function emitBreath(x, y, dirX, dirY, speed) {
-        const clampedSpd = Math.min(24, Math.max(2.5, speed));
-        // 1. Translucent organic breath plume (visible over empty paper & dark backgrounds)
-        if (puffs.length < 75) {
-            const spread = (Math.random() - 0.5) * 0.55;
-            const cosS = Math.cos(spread);
-            const sinS = Math.sin(spread);
-            const bx = dirX * cosS - dirY * sinS;
-            const by = dirX * sinS + dirY * cosS;
-            puffs.push({
-                x: x + bx * 8 + (Math.random() - 0.5) * 6,
-                y: y + by * 8 + (Math.random() - 0.5) * 6,
-                vx: bx * (36 + clampedSpd * 3.8),
-                vy: by * (36 + clampedSpd * 3.8) - 8,
-                r: 9 + Math.random() * 7,
-                maxR: 28 + Math.random() * 18 + clampedSpd * 0.7,
-                life: 0,
-                maxLife: 0.62 + Math.random() * 0.34,
-                curl: (Math.random() - 0.5) * 2.4,
-                alpha: 0.14 + Math.min(0.08, clampedSpd * 0.004)
-            });
+    // Inject organic turbulent smoke & directional velocity into the Eulerian fluid field
+    function splatFluid(gx, gy, fx, fy, amount, radius) {
+        const rCeil = Math.ceil(radius * 1.4);
+        const cx = Math.round(gx);
+        const cy = Math.round(gy);
+        const r2 = radius * radius;
+        for (let oy = -rCeil; oy <= rCeil; oy++) {
+            const j = cy + oy;
+            if (j < 2 || j >= GH - 2) continue;
+            const rowOff = j * GW;
+            for (let ox = -rCeil; ox <= rCeil; ox++) {
+                const i = cx + ox;
+                if (i < 2 || i >= GW - 2) continue;
+                const d2 = ox * ox + oy * oy;
+                if (d2 > r2 * 1.9) continue;
+                // Organic anisotropic wave breaks circular symmetry immediately
+                const noise = 0.62 + 0.38 * Math.sin(i * 0.68 + simClock * 5.2 + j * 0.31) * Math.cos(j * 0.61 - simClock * 4.1);
+                const w = Math.exp(-d2 / Math.max(0.5, r2)) * noise;
+                const idx = rowOff + i;
+                u[idx] += fx * w;
+                v[idx] += fy * w;
+                dens[idx] = Math.min(2.4, dens[idx] + amount * w);
+            }
         }
+    }
 
-        // 2. Silky curling wind filament tracing the exhale flow
-        if (wisps.length < 36 && Math.random() < 0.72) {
-            const perpX = -dirY;
-            const perpY = dirX;
-            const off = (Math.random() - 0.5) * 14;
-            wisps.push({
-                pts: [{ x: x + perpX * off, y: y + perpY * off }],
-                x: x + perpX * off,
-                y: y + perpY * off,
-                vx: dirX * (78 + clampedSpd * 5.2),
-                vy: dirY * (78 + clampedSpd * 5.2) - 6,
-                curlPhase: Math.random() * Math.PI * 2,
-                curlAmp: (18 + Math.random() * 20) * (Math.random() < 0.5 ? 1 : -1),
-                life: 0,
-                maxLife: 0.48 + Math.random() * 0.26,
-                width: 0.9 + Math.random() * 0.85,
-                alpha: 0.24 + Math.min(0.12, clampedSpd * 0.005)
-            });
+    // Continuously inject breath plume along the swept cursor segment (zero dotted circles)
+    function injectBreathSegment(x0, y0, x1, y1, dirX, dirY, speed) {
+        const gx0 = (x0 / vw) * GW;
+        const gy0 = (y0 / vh) * GH;
+        const gx1 = (x1 / vw) * GW;
+        const gy1 = (y1 / vh) * GH;
+        const gDist = Math.hypot(gx1 - gx0, gy1 - gy0);
+        const steps = Math.max(1, Math.min(18, Math.ceil(gDist / 0.65)));
+        const forceMag = Math.min(34, 8 + speed * 0.85);
+        const densPerStep = Math.min(0.46, (0.20 + speed * 0.008) / Math.sqrt(steps));
+        const perpX = -dirY;
+        const perpY = dirX;
+
+        for (let s = 0; s <= steps; s++) {
+            const t = steps > 0 ? s / steps : 1;
+            const gx = gx0 + (gx1 - gx0) * t;
+            const gy = gy0 + (gy1 - gy0) * t;
+            // Subtle alternating shear swirl creates natural curling exhale eddies
+            const shear = Math.sin(simClock * 9.5 + s * 0.9) * forceMag * 0.32;
+            const fx = dirX * forceMag + perpX * shear;
+            const fy = dirY * forceMag + perpY * shear - 1.4;
+            splatFluid(gx, gy, fx, fy, densPerStep * 1.12, 1.85);
         }
         ensureLoop();
+    }
+
+    function stepFluid(dt) {
+        const stepDt = Math.min(0.032, dt);
+        const w = GW;
+        const h = GH;
+
+        // 1. Compute curl (vorticity) & apply Vorticity Confinement for realistic curling smoke tendrils
+        for (let j = 1; j < h - 1; j++) {
+            const r = j * w;
+            for (let i = 1; i < w - 1; i++) {
+                const idx = r + i;
+                curl[idx] = 0.5 * ((v[idx + 1] - v[idx - 1]) - (u[idx + w] - u[idx - w]));
+            }
+        }
+
+        const vortStrength = 30.0;
+        for (let j = 2; j < h - 2; j++) {
+            const r = j * w;
+            for (let i = 2; i < w - 2; i++) {
+                const idx = r + i;
+                const dwdx = 0.5 * (Math.abs(curl[idx + 1]) - Math.abs(curl[idx - 1]));
+                const dwdy = 0.5 * (Math.abs(curl[idx + w]) - Math.abs(curl[idx - w]));
+                const len = Math.hypot(dwdx, dwdy) + 1e-5;
+                const nx = dwdx / len;
+                const ny = dwdy / len;
+                const c = curl[idx];
+                u[idx] += stepDt * vortStrength * (ny * c);
+                v[idx] += stepDt * vortStrength * (-nx * c);
+                // Gentle thermal buoyancy lifts warm breath upward
+                if (dens[idx] > 0.004) {
+                    v[idx] -= dens[idx] * 2.1 * stepDt;
+                }
+            }
+        }
+
+        // 2. Pressure projection (enforce incompressible divergence-free swirls)
+        for (let j = 1; j < h - 1; j++) {
+            const r = j * w;
+            for (let i = 1; i < w - 1; i++) {
+                const idx = r + i;
+                div[idx] = -0.5 * (u[idx + 1] - u[idx - 1] + v[idx + w] - v[idx - w]);
+                pres[idx] = 0;
+            }
+        }
+        for (let iter = 0; iter < 6; iter++) {
+            for (let j = 1; j < h - 1; j++) {
+                const r = j * w;
+                for (let i = 1; i < w - 1; i++) {
+                    const idx = r + i;
+                    pres[idx] = (div[idx] + pres[idx - 1] + pres[idx + 1] + pres[idx - w] + pres[idx + w]) * 0.25;
+                }
+            }
+        }
+        for (let j = 1; j < h - 1; j++) {
+            const r = j * w;
+            for (let i = 1; i < w - 1; i++) {
+                const idx = r + i;
+                u[idx] -= 0.5 * (pres[idx + 1] - pres[idx - 1]);
+                v[idx] -= 0.5 * (pres[idx + w] - pres[idx - w]);
+            }
+        }
+
+        // 3. Semi-Lagrangian advection of velocity (u, v) and smoke density (dens)
+        u0.set(u);
+        v0.set(v);
+        dens0.set(dens);
+
+        const advScale = stepDt * 3.4;
+        const velDecay = Math.pow(0.24, stepDt);
+        const densDecay = Math.pow(0.19, stepDt);
+        let maxD = 0;
+
+        for (let j = 1; j < h - 1; j++) {
+            const r = j * w;
+            for (let i = 1; i < w - 1; i++) {
+                const idx = r + i;
+                let x = i - u0[idx] * advScale;
+                let y = j - v0[idx] * advScale;
+                if (x < 0.5) x = 0.5; else if (x > w - 1.5) x = w - 1.5;
+                if (y < 0.5) y = 0.5; else if (y > h - 1.5) y = h - 1.5;
+
+                const i0 = x | 0;
+                const j0 = y | 0;
+                const sx = x - i0;
+                const sy = y - j0;
+                const isx = 1 - sx;
+                const isy = 1 - sy;
+
+                const row0 = j0 * w + i0;
+                const row1 = row0 + w;
+
+                u[idx] = (isy * (isx * u0[row0] + sx * u0[row0 + 1]) + sy * (isx * u0[row1] + sx * u0[row1 + 1])) * velDecay;
+                v[idx] = (isy * (isx * v0[row0] + sx * v0[row0 + 1]) + sy * (isx * v0[row1] + sx * v0[row1 + 1])) * velDecay;
+
+                // Minimal neighbor diffusion preserves crisp curling smoke tendrils
+                const advD = isy * (isx * dens0[row0] + sx * dens0[row0 + 1]) + sy * (isx * dens0[row1] + sx * dens0[row1 + 1]);
+                const avgNbr = (dens0[idx - 1] + dens0[idx + 1] + dens0[idx - w] + dens0[idx + w]) * 0.25;
+                const dVal = (advD * 0.97 + avgNbr * 0.03) * densDecay;
+                dens[idx] = dVal > 0.0008 ? dVal : 0;
+                if (dVal > maxD) maxD = dVal;
+            }
+        }
+
+        // Clear outer boundary cells cleanly
+        for (let i = 0; i < w; i++) {
+            dens[i] = 0;
+            dens[(h - 1) * w + i] = 0;
+            u[i] = 0; v[i] = 0;
+            u[(h - 1) * w + i] = 0; v[(h - 1) * w + i] = 0;
+        }
+        for (let j = 0; j < h; j++) {
+            dens[j * w] = 0;
+            dens[j * w + w - 1] = 0;
+            u[j * w] = 0; v[j * w] = 0;
+            u[j * w + w - 1] = 0; v[j * w + w - 1] = 0;
+        }
+
+        return maxD;
+    }
+
+    function renderFluidSmoke(isDark) {
+        const data = imgData.data;
+        // Monotonic translucent vapor palette (zero hollow rings, pure volumetric wisps)
+        const baseR = isDark ? 220 : 88;
+        const baseG = isDark ? 228 : 95;
+        const baseB = isDark ? 240 : 106;
+        const coreR = isDark ? 250 : 44;
+        const coreG = isDark ? 248 : 50;
+        const coreB = isDark ? 242 : 60;
+        const maxAlpha = isDark ? 0.38 : 0.34;
+
+        for (let i = 0; i < N; i++) {
+            const d = dens[i];
+            const p = i << 2;
+            if (d <= 0.002) {
+                data[p + 3] = 0;
+                continue;
+            }
+            const t = d < 1 ? d : 1;
+            const smooth = t * t * (3 - 2 * t);
+            const alpha = Math.min(1, Math.pow(t, 0.78)) * maxAlpha;
+            data[p] = (baseR + (coreR - baseR) * smooth) | 0;
+            data[p + 1] = (baseG + (coreG - baseG) * smooth) | 0;
+            data[p + 2] = (baseB + (coreB - baseB) * smooth) | 0;
+            data[p + 3] = (alpha * 255) | 0;
+        }
+
+        fluidCtx.putImageData(imgData, 0, 0);
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.filter = 'blur(1.4px)';
+        ctx.drawImage(fluidCanvas, 0, 0, vw, vh);
+        ctx.restore();
     }
 
     function scatterChar(span, dirX, dirY, speed) {
@@ -775,41 +977,39 @@ function initCursorBreathEffect() {
 
         span._windBusy = true;
         const rgb = parseRgb(getComputedStyle(span).color);
-        const burst = Math.min(1.6, Math.max(0.75, speed / 12));
-        const dx = dirX * (22 + Math.random() * 22) * burst + (Math.random() - 0.5) * 14;
-        const dy = dirY * (18 + Math.random() * 18) * burst - 10 - Math.random() * 10;
-        const rot = (dirX >= 0 ? 1 : -1) * (10 + Math.random() * 22);
+        const burst = Math.min(1.5, Math.max(0.75, speed / 12));
+        const dx = dirX * (22 + Math.random() * 20) * burst + (Math.random() - 0.5) * 12;
+        const dy = dirY * (16 + Math.random() * 16) * burst - 10 - Math.random() * 10;
+        const rot = (dirX >= 0 ? 1 : -1) * (10 + Math.random() * 20);
         const isHeroInk = Boolean(span.closest('.ink-hero-title'));
 
-        // Spawn fine drifting ink-ash particles at character's exact pixel box
-        const count = Math.min(14, Math.max(7, Math.round((rect.width * rect.height) / 34)));
-        const holdSec = 0.88 + Math.random() * 0.26;
+        // Dissolve the character directly into the live Navier-Stokes smoke field!
+        const gcx = ((rect.left + rect.width * 0.5) / vw) * GW;
+        const gcy = ((rect.top + rect.height * 0.5) / vh) * GH;
+        splatFluid(gcx, gcy, dirX * (16 * burst), dirY * (16 * burst) - 3, 0.95, 2.5);
+
+        // Plus ultra-fine ash grains carried by the exact fluid velocity field & condensing back
+        const count = Math.min(10, Math.max(5, Math.round((rect.width * rect.height) / 52)));
+        const holdSec = 0.88 + Math.random() * 0.24;
         const reformSec = 0.46;
 
         for (let i = 0; i < count; i++) {
-            if (embers.length > 340) break;
+            if (embers.length > 260) break;
             const ox = rect.left + Math.random() * rect.width;
             const oy = rect.top + Math.random() * rect.height;
-            const angSpread = (Math.random() - 0.5) * 1.15;
-            const c = Math.cos(angSpread);
-            const s = Math.sin(angSpread);
-            const wx = dirX * c - dirY * s;
-            const wy = dirX * s + dirY * c;
-            const spd = (46 + Math.random() * 88) * burst;
             embers.push({
                 x: ox,
                 y: oy,
                 ox,
                 oy,
-                vx: wx * spd,
-                vy: wy * spd - 14 - Math.random() * 22,
-                r: 1.0 + Math.random() * 1.75,
+                vx: dirX * (38 + Math.random() * 68) * burst + (Math.random() - 0.5) * 26,
+                vy: dirY * (34 + Math.random() * 60) * burst - 14 - Math.random() * 18,
+                r: 0.75 + Math.random() * 1.15,
                 rgb,
                 life: 0,
                 scatterDur: holdSec * (0.72 + Math.random() * 0.22),
                 totalDur: holdSec + reformSec,
-                returnHome: i % 2 === 0, // half condense back cleanly into the reforming glyph
-                swirl: (Math.random() - 0.5) * 3.4,
+                returnHome: i % 2 === 0,
                 phase: Math.random() * Math.PI * 2
             });
         }
@@ -818,13 +1018,7 @@ function initCursorBreathEffect() {
             span._ashDx = dx;
             span._ashDy = dy;
             span._ashRot = rot;
-            heroAshes.push({
-                el: span,
-                elapsed: 0,
-                outDur: 0.22,
-                holdDur: holdSec,
-                inDur: reformSec
-            });
+            heroAshes.push({ el: span, elapsed: 0, outDur: 0.22, holdDur: holdSec, inDur: reformSec });
         } else {
             span.style.setProperty('--wx', `${dx.toFixed(1)}px`);
             span.style.setProperty('--wy', `${dy.toFixed(1)}px`);
@@ -887,79 +1081,18 @@ function initCursorBreathEffect() {
         if (!lastTs) lastTs = ts;
         const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
         lastTs = ts;
+        simClock += dt;
 
         ctx.clearRect(0, 0, vw, vh);
         const isDark = document.body.classList.contains('dark-theme');
-        const puffRgb = isDark ? '230, 236, 246' : '64, 72, 86';
-        const puffHiRgb = isDark ? '255, 252, 245' : '255, 253, 248';
-        const wispRgb = isDark ? '234, 238, 246' : '46, 54, 66';
 
-        // 1. Update & draw natural misty breath clouds
-        for (let i = puffs.length - 1; i >= 0; i--) {
-            const p = puffs[i];
-            p.life += dt;
-            if (p.life >= p.maxLife) {
-                puffs.splice(i, 1);
-                continue;
-            }
-            const t = p.life / p.maxLife;
-            const drag = Math.pow(0.14, dt);
-            p.vx *= drag;
-            p.vy *= drag;
-            p.x += (p.vx + Math.sin(p.life * 6 + p.curl) * 14 * p.curl) * dt;
-            p.y += (p.vy - 9) * dt;
-            const curR = p.r + (p.maxR - p.r) * (1 - Math.pow(1 - t, 2.2));
-            const fade = Math.sin(Math.min(1, t) * Math.PI) * (1 - t * 0.35);
-            const a = p.alpha * fade;
-
-            const grad = ctx.createRadialGradient(p.x, p.y, curR * 0.08, p.x, p.y, curR);
-            grad.addColorStop(0, `rgba(${puffHiRgb}, ${(a * 0.85).toFixed(3)})`);
-            grad.addColorStop(0.45, `rgba(${puffRgb}, ${(a * 0.62).toFixed(3)})`);
-            grad.addColorStop(1, `rgba(${puffRgb}, 0)`);
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, curR, 0, Math.PI * 2);
-            ctx.fill();
+        // 1. Advance & render continuous 2D Navier-Stokes volumetric smoke field
+        const maxD = stepFluid(dt);
+        if (maxD > 0.002) {
+            renderFluidSmoke(isDark);
         }
 
-        // 2. Update & draw curling wind filaments
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        for (let i = wisps.length - 1; i >= 0; i--) {
-            const w = wisps[i];
-            w.life += dt;
-            if (w.life >= w.maxLife) {
-                wisps.splice(i, 1);
-                continue;
-            }
-            const t = w.life / w.maxLife;
-            const drag = Math.pow(0.18, dt);
-            w.vx *= drag;
-            w.vy *= drag;
-            const swirl = Math.sin(w.life * 11 + w.curlPhase) * w.curlAmp;
-            w.x += (w.vx + swirl * 0.6) * dt;
-            w.y += (w.vy - 6 + Math.cos(w.life * 9 + w.curlPhase) * 14) * dt;
-            w.pts.push({ x: w.x, y: w.y });
-            if (w.pts.length > 14) w.pts.shift();
-
-            if (w.pts.length >= 3) {
-                const alpha = w.alpha * Math.sin(t * Math.PI) * (1 - t * 0.28);
-                ctx.strokeStyle = `rgba(${wispRgb}, ${alpha.toFixed(3)})`;
-                ctx.lineWidth = w.width * (1 - t * 0.45);
-                ctx.beginPath();
-                ctx.moveTo(w.pts[0].x, w.pts[0].y);
-                for (let k = 1; k < w.pts.length - 1; k++) {
-                    const mx = (w.pts[k].x + w.pts[k + 1].x) * 0.5;
-                    const my = (w.pts[k].y + w.pts[k + 1].y) * 0.5;
-                    ctx.quadraticCurveTo(w.pts[k].x, w.pts[k].y, mx, my);
-                }
-                const last = w.pts[w.pts.length - 1];
-                ctx.lineTo(last.x, last.y);
-                ctx.stroke();
-            }
-        }
-
-        // 3. Update & draw windblown ash/ink ember motes (scatter -> coalesce back)
+        // 2. Fine ash motes advected gently by the live fluid field & condensing back
         for (let i = embers.length - 1; i >= 0; i--) {
             const e = embers[i];
             e.life += dt;
@@ -971,37 +1104,40 @@ function initCursorBreathEffect() {
             let drawR = e.r;
             if (e.life < e.scatterDur) {
                 const p = e.life / e.scatterDur;
-                const drag = Math.pow(0.16, dt);
-                e.vx *= drag;
-                e.vy *= drag;
-                e.x += (e.vx + Math.sin(e.life * 9 + e.phase) * 16 * e.swirl) * dt;
-                e.y += (e.vy - 10 * dt);
-                alpha = (1 - p * 0.72) * 0.88;
-                drawR = e.r * (1 - p * 0.35);
+                const gi = Math.max(1, Math.min(GW - 2, ((e.x / vw) * GW) | 0));
+                const gj = Math.max(1, Math.min(GH - 2, ((e.y / vh) * GH) | 0));
+                const fIdx = gj * GW + gi;
+                const drag = Math.pow(0.18, dt);
+                e.vx = e.vx * drag + u[fIdx] * 14 * dt;
+                e.vy = e.vy * drag + v[fIdx] * 14 * dt;
+                e.x += e.vx * dt;
+                e.y += e.vy * dt;
+                alpha = (1 - p * 0.74) * 0.72;
+                drawR = e.r * (1 - p * 0.3);
             } else if (e.returnHome) {
                 const p = (e.life - e.scatterDur) / Math.max(0.05, e.totalDur - e.scatterDur);
                 const pull = 1 - Math.exp(-9.5 * dt);
                 e.x += (e.ox - e.x) * pull;
                 e.y += (e.oy - e.y) * pull;
-                alpha = Math.sin(p * Math.PI) * 0.78;
+                alpha = Math.sin(p * Math.PI) * 0.68;
                 drawR = e.r * (0.65 + 0.35 * (1 - p));
             } else {
                 const p = (e.life - e.scatterDur) / Math.max(0.05, e.totalDur - e.scatterDur);
-                e.x += e.vx * dt * 0.3;
-                e.y += (e.vy * 0.3 - 12) * dt;
-                alpha = Math.max(0, (1 - p) * 0.25);
-                drawR = e.r * 0.55;
+                e.x += e.vx * dt * 0.25;
+                e.y += (e.vy * 0.25 - 10) * dt;
+                alpha = Math.max(0, (1 - p) * 0.2);
+                drawR = e.r * 0.5;
             }
 
             if (alpha > 0.015) {
                 ctx.fillStyle = `rgba(${e.rgb}, ${alpha.toFixed(3)})`;
                 ctx.beginPath();
-                ctx.arc(e.x, e.y, Math.max(0.45, drawR), 0, Math.PI * 2);
+                ctx.arc(e.x, e.y, Math.max(0.4, drawR), 0, Math.PI * 2);
                 ctx.fill();
             }
         }
 
-        // 4. Advance hero calligraphic .ink-char ash & reassembly tweens
+        // 3. Advance hero calligraphic .ink-char ash & reassembly tweens
         for (let i = heroAshes.length - 1; i >= 0; i--) {
             const h = heroAshes[i];
             h.elapsed += dt;
@@ -1025,9 +1161,10 @@ function initCursorBreathEffect() {
             }
         }
 
-        if (puffs.length || wisps.length || embers.length || heroAshes.length) {
+        if (maxD > 0.0025 || embers.length || heroAshes.length) {
             rafId = requestAnimationFrame(tick);
         } else {
+            ctx.clearRect(0, 0, vw, vh);
             rafId = 0;
         }
     }
@@ -1044,32 +1181,32 @@ function initCursorBreathEffect() {
             prevY = cy;
             return;
         }
-        const dx = cx - prevX;
-        const dy = cy - prevY;
+        const x0 = prevX;
+        const y0 = prevY;
+        const dx = cx - x0;
+        const dy = cy - y0;
         const dist = Math.hypot(dx, dy);
         prevX = cx;
         prevY = cy;
-        if (dist < 1.2) return;
+        if (dist < 1.0) return;
 
         const nx = dx / dist;
         const ny = dy / dist;
-        smoothVx = smoothVx * 0.55 + nx * 0.45;
-        smoothVy = smoothVy * 0.55 + ny * 0.45;
+        smoothVx = smoothVx * 0.52 + nx * 0.48;
+        smoothVy = smoothVy * 0.52 + ny * 0.48;
         const norm = Math.hypot(smoothVx, smoothVy) || 1;
         const dirX = smoothVx / norm;
         const dirY = smoothVy / norm;
 
-        if (now - lastEmitTs >= 24) {
-            lastEmitTs = now;
-            emitBreath(cx, cy, dirX, dirY, dist);
-        }
-        if (now - lastHitTs >= 28) {
+        injectBreathSegment(x0, y0, cx, cy, dirX, dirY, dist);
+
+        if (now - lastHitTs >= 24) {
             lastHitTs = now;
             probeAndScatterText(cx, cy, dirX, dirY, dist);
         }
     }, { passive: true });
 
-    cursorBreathController = { prepareWindTextNodes, emitBreath };
+    cursorBreathController = { prepareWindTextNodes, injectBreathSegment };
     return cursorBreathController;
 }
 
