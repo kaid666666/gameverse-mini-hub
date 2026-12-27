@@ -21,7 +21,7 @@ const translations = {
         consoleFootLeft: '纯静态网页 · 点开即玩',
         consoleFootRight: '键鼠 / 触屏',
         consoleSpec1: '横版跳跃 · 随机关卡都跳得过去',
-        consoleSpec2: '15 路木盘 · 能悔棋也能双人对弈',
+        consoleSpec2: '15 路木盘 · 悔棋与双人对弈',
         consoleSpec3: '每局都有解 · 支持拖拽和提示',
         consoleSpec4: '快按不丢转向 · 带传送门玩法',
         launchTitle: '开玩',

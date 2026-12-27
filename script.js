@@ -217,42 +217,172 @@ function updateLocalProgress() {
 window.addEventListener('pageshow', updateLocalProgress);
 document.addEventListener('gameverseStatsUpdated', updateLocalProgress);
 
-function ensureInkWashFilter() {
-    if (document.getElementById('ink-smoke-wisp')) return;
-    const svgNS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(svgNS, 'svg');
-    svg.setAttribute('class', 'ink-svg-defs');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('width', '0');
-    svg.setAttribute('height', '0');
-    svg.innerHTML =
-        '<defs>' +
-        '<filter id="ink-wash-halo" x="-45%" y="-90%" width="190%" height="280%">' +
-        '<feTurbulence type="fractalNoise" baseFrequency="0.022 0.042" numOctaves="4" seed="7" result="noise"/>' +
-        '<feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G"/>' +
-        '<feGaussianBlur stdDeviation="6"/>' +
-        '</filter>' +
-        '<filter id="ink-smoke-wisp" x="-45%" y="-90%" width="190%" height="280%">' +
-        '<feTurbulence type="fractalNoise" baseFrequency="0.036 0.068" numOctaves="5" seed="19" result="smoke"/>' +
-        '<feDisplacementMap in="SourceGraphic" in2="smoke" scale="34" xChannelSelector="R" yChannelSelector="G"/>' +
-        '<feGaussianBlur stdDeviation="4.5"/>' +
-        '</filter>' +
-        '</defs>';
-    document.body.prepend(svg);
-}
-
 let inkObserver = null;
+let heroInkInitialized = false;
 
-function createSmokeField() {
-    const field = document.createElement('span');
-    field.className = 'ink-smoke-field';
-    field.setAttribute('aria-hidden', 'true');
-    for (let i = 1; i <= 3; i++) {
-        const wisp = document.createElement('span');
-        wisp.className = `ink-wisp ink-wisp-${i}`;
-        field.appendChild(wisp);
+function initHeroInkCanvas() {
+    if (heroInkInitialized) return;
+    const canvas = document.querySelector('.hero-ink-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    heroInkInitialized = true;
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let visible = true;
+    let rafId = 0;
+    let startTs = 0;
+
+    // 6 delicate silk-filament smoke ribbons (bundled hairline strands + gossamer veil)
+    const ribbons = [
+        { yFrac: 0.56, amp1: 16, amp2: 9, freq1: 1.55, freq2: 3.1, speed: 0.42, phase: 0.2, strands: 4, width: 1.15, veil: 8, alpha: 0.16, tint: 'ink' },
+        { yFrac: 0.46, amp1: 18, amp2: 8, freq1: 1.25, freq2: 2.6, speed: -0.34, phase: 2.1, strands: 4, width: 1.0, veil: 7, alpha: 0.13, tint: 'ink' },
+        { yFrac: 0.63, amp1: 13, amp2: 7, freq1: 1.9, freq2: 3.6, speed: 0.51, phase: 4.0, strands: 3, width: 0.9, veil: 6, alpha: 0.11, tint: 'ink' },
+        { yFrac: 0.39, amp1: 14, amp2: 6, freq1: 1.4, freq2: 2.9, speed: -0.28, phase: 1.3, strands: 3, width: 0.85, veil: 5, alpha: 0.09, tint: 'ink' },
+        { yFrac: 0.52, amp1: 15, amp2: 7, freq1: 1.65, freq2: 3.3, speed: 0.36, phase: 5.2, strands: 2, width: 0.9, veil: 5, alpha: 0.13, tint: 'cinnabar' }
+    ];
+
+    // Delicate floating Sumi ink specks rising gently along the flow
+    const specks = Array.from({ length: 16 }, (_, i) => ({
+        x: (i * 0.063 + 0.05) % 0.92 + 0.04,
+        y: 0.25 + ((i * 37) % 55) / 100,
+        r: 0.8 + (i % 3) * 0.45,
+        speedX: 0.012 + (i % 4) * 0.004,
+        speedY: -0.018 - (i % 3) * 0.007,
+        phase: i * 1.1
+    }));
+
+    function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        width = rect.width;
+        height = rect.height;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
-    return field;
+
+    function ribbonY(r, u, t, strandOffset) {
+        const xRad = u * Math.PI * 2;
+        const primary = Math.sin(xRad * r.freq1 - t * r.speed + r.phase + strandOffset) * r.amp1;
+        const secondary = Math.sin(xRad * r.freq2 - t * r.speed * 1.45 + r.phase * 1.7 - strandOffset * 1.6) * r.amp2;
+        const curl = Math.cos(xRad * 0.85 + t * 0.26 + strandOffset * 2.1) * 5;
+        // Subtle ribbon envelope so ends narrow gracefully
+        const env = Math.sin(u * Math.PI);
+        return height * r.yFrac + (primary + secondary + curl) * (0.45 + 0.55 * env);
+    }
+
+    function strokeCurve(pts) {
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length - 1; i++) {
+            const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+            const my = (pts[i].y + pts[i + 1].y) * 0.5;
+            ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+        }
+        const last = pts[pts.length - 1];
+        ctx.lineTo(last.x, last.y);
+        ctx.stroke();
+    }
+
+    function drawFrame(t) {
+        if (!width || !height) return;
+        const isDark = document.body.classList.contains('dark-theme');
+        const inkRgb = isDark ? '240, 236, 228' : '22, 26, 33';
+        const redRgb = isDark ? '235, 90, 56' : '214, 66, 34';
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        const steps = 38;
+        for (const r of ribbons) {
+            const rgb = r.tint === 'cinnabar' ? redRgb : inkRgb;
+
+            // Gossamer silk veil along the center spline (ultra-sheer, never muddy)
+            const centerPts = [];
+            for (let i = 0; i <= steps; i++) {
+                const u = i / steps;
+                centerPts.push({ x: u * width, y: ribbonY(r, u, t, 0) });
+            }
+            const veilGrad = ctx.createLinearGradient(0, 0, width, 0);
+            veilGrad.addColorStop(0, `rgba(${rgb}, 0)`);
+            veilGrad.addColorStop(0.22, `rgba(${rgb}, ${(r.alpha * 0.24).toFixed(3)})`);
+            veilGrad.addColorStop(0.55, `rgba(${rgb}, ${(r.alpha * 0.30).toFixed(3)})`);
+            veilGrad.addColorStop(0.84, `rgba(${rgb}, ${(r.alpha * 0.18).toFixed(3)})`);
+            veilGrad.addColorStop(1, `rgba(${rgb}, 0)`);
+            ctx.strokeStyle = veilGrad;
+            ctx.lineWidth = r.veil;
+            strokeCurve(centerPts);
+
+            // Crisp weaving silk smoke filaments (creates realistic fluid folds!)
+            for (let s = 0; s < r.strands; s++) {
+                const offset = (s - (r.strands - 1) * 0.5) * 0.24;
+                const pts = [];
+                for (let i = 0; i <= steps; i++) {
+                    const u = i / steps;
+                    pts.push({ x: u * width, y: ribbonY(r, u, t, offset) + offset * 9 });
+                }
+                const strandAlpha = r.alpha * (1 - Math.abs(offset) * 0.9);
+                const grad = ctx.createLinearGradient(0, 0, width, 0);
+                grad.addColorStop(0, `rgba(${rgb}, 0)`);
+                grad.addColorStop(0.18, `rgba(${rgb}, ${(strandAlpha * 0.85).toFixed(3)})`);
+                grad.addColorStop(0.52, `rgba(${rgb}, ${strandAlpha.toFixed(3)})`);
+                grad.addColorStop(0.85, `rgba(${rgb}, ${(strandAlpha * 0.7).toFixed(3)})`);
+                grad.addColorStop(1, `rgba(${rgb}, 0)`);
+                ctx.strokeStyle = grad;
+                ctx.lineWidth = r.width * (s === 0 ? 1.1 : 0.78);
+                strokeCurve(pts);
+            }
+        }
+
+        // Crisp floating Sumi ink specks drifting in the curl field
+        for (const sp of specks) {
+            const x = ((sp.x + t * sp.speedX) % 0.92 + 0.92) % 0.92 + 0.04;
+            const y = ((sp.y + t * sp.speedY) % 0.76 + 0.76) % 0.76 + 0.12;
+            const alpha = (0.08 + 0.14 * Math.abs(Math.sin(t * 0.9 + sp.phase))) * Math.sin(x * Math.PI);
+            ctx.fillStyle = `rgba(${inkRgb}, ${alpha.toFixed(3)})`;
+            ctx.beginPath();
+            ctx.arc(x * width, y * height, sp.r, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    function tick(ts) {
+        if (!visible) {
+            rafId = 0;
+            return;
+        }
+        if (!startTs) startTs = ts;
+        const t = (ts - startTs) / 1000;
+        drawFrame(t);
+        rafId = requestAnimationFrame(tick);
+    }
+
+    resize();
+    if ('ResizeObserver' in window) {
+        new ResizeObserver(resize).observe(canvas);
+    } else {
+        window.addEventListener('resize', resize);
+    }
+
+    if (reducedMotion) {
+        drawFrame(2.4);
+        return;
+    }
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            visible = entries[0].isIntersecting;
+            if (visible && !rafId) rafId = requestAnimationFrame(tick);
+        }, { threshold: 0.05 }).observe(canvas);
+    }
+
+    rafId = requestAnimationFrame(tick);
 }
 
 function prepareInkTitle(el, immediate) {
@@ -263,7 +393,6 @@ function prepareInkTitle(el, immediate) {
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.textContent = raw;
-        el.appendChild(createSmokeField());
         el.classList.add('ink-live');
         return;
     }
@@ -272,7 +401,6 @@ function prepareInkTitle(el, immediate) {
     const tokens = hasCjk ? Array.from(raw) : raw.split(/(\s+)/);
     el.textContent = '';
     el.classList.remove('ink-live');
-    el.appendChild(createSmokeField());
 
     let idx = 0;
     tokens.forEach(token => {
@@ -307,7 +435,7 @@ function prepareInkTitle(el, immediate) {
 }
 
 function initInkTitles() {
-    ensureInkWashFilter();
+    initHeroInkCanvas();
     const targets = document.querySelectorAll('.ink-title, .game-shell > h1, .platformer-header h1');
     targets.forEach(el => {
         if (!el.classList.contains('ink-title')) el.classList.add('ink-title');
