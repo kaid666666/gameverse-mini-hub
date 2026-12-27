@@ -74,6 +74,21 @@ body.dark-theme .platformer-mode-btn.active {
     color: #131519;
 }
 
+.platformer-guide-btn {
+    background: var(--light-surface-subtle) !important;
+    color: var(--light-text) !important;
+    border: 1px solid var(--surface-border-strong) !important;
+}
+
+.platformer-guide-btn i {
+    color: var(--primary-color);
+}
+
+.platformer-guide-btn:hover {
+    border-color: var(--primary-color) !important;
+    color: var(--primary-color) !important;
+}
+
 .platformer-sfx-btn {
     background: transparent !important;
     color: var(--grey-color) !important;
@@ -695,6 +710,143 @@ body.dark-theme .guide-item-tag.is-gold {
     font-size: 0.74rem;
     color: var(--grey-color);
     line-height: 1.42;
+}
+
+/* First-Visit Spotlight Onboarding Tour */
+.guide-tour-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 260ms ease, visibility 260ms ease;
+}
+
+.guide-tour-layer.is-active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.guide-tour-mask-svg {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    pointer-events: none;
+}
+
+.guide-tour-ring {
+    position: fixed;
+    border-radius: 14px;
+    border: 2.5px solid #f6c95e;
+    box-shadow: 0 0 0 6px rgba(246, 201, 94, 0.22), 0 0 28px rgba(246, 201, 94, 0.45);
+    pointer-events: none;
+    animation: guideRingPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes guideRingPulse {
+    0%, 100% { box-shadow: 0 0 0 5px rgba(246, 201, 94, 0.22), 0 0 22px rgba(246, 201, 94, 0.38); }
+    50% { box-shadow: 0 0 0 10px rgba(246, 201, 94, 0.08), 0 0 34px rgba(246, 201, 94, 0.62); }
+}
+
+.guide-tour-bubble {
+    position: fixed;
+    width: min(410px, calc(100vw - 24px));
+    padding: 0.95rem 1.05rem 0.9rem;
+    border-radius: 14px;
+    background: linear-gradient(155deg, #1b2130, #121621);
+    border: 1px solid rgba(246, 201, 94, 0.48);
+    color: #f4f0e8;
+    box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55);
+    pointer-events: auto;
+}
+
+.guide-tour-bubble::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    width: 14px;
+    height: 14px;
+    background: #141824;
+    border-right: 1px solid rgba(246, 201, 94, 0.48);
+    border-bottom: 1px solid rgba(246, 201, 94, 0.48);
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.guide-tour-bubble.is-below::after {
+    bottom: auto;
+    top: -8px;
+    border-right: none;
+    border-bottom: none;
+    border-left: 1px solid rgba(246, 201, 94, 0.48);
+    border-top: 1px solid rgba(246, 201, 94, 0.48);
+}
+
+.guide-tour-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.42rem;
+}
+
+.guide-tour-pill {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #131519;
+    background: #f6c95e;
+    padding: 0.14rem 0.5rem;
+    border-radius: 5px;
+}
+
+.guide-tour-skip {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: #9aa4b6;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.15rem 0.35rem;
+    border-radius: 5px;
+}
+
+.guide-tour-skip:hover {
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.guide-tour-bubble h3 {
+    font-size: 1rem;
+    font-weight: 800;
+    color: #fffaf0;
+    margin-bottom: 0.3rem;
+}
+
+.guide-tour-bubble p {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #c2cad8;
+    margin-bottom: 0.55rem;
+}
+
+.guide-tour-cta-cue {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: #ffd970;
+    animation: guideCueBounce 1.15s ease-in-out infinite;
+}
+
+@keyframes guideCueBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(3px); }
 }
 
 .platformer-touch-controls {

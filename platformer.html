@@ -61,6 +61,7 @@
           </div>
           <button type="button" class="btn primary-btn" id="platformer-start" data-key="start">Start</button>
           <button type="button" class="btn" id="platformer-new" data-key="newGame">New Game</button>
+          <button type="button" class="btn platformer-guide-btn" id="platformer-guide-jump"><i class="fas fa-book-open" aria-hidden="true"></i><span data-key="platformerGuideBtn">Guide</span></button>
           <button type="button" class="btn platformer-sfx-btn" id="platformer-mute" aria-pressed="false" data-key="platformerSoundOn">SFX: On</button>
         </div>
         <div class="platformer-meta-pills">
@@ -165,6 +166,29 @@
       <p>&copy; 2026 GameVerse. <span data-key="allRightsReserved">All Rights Reserved</span></p>
     </div>
   </footer>
+
+  <!-- First-Visit Spotlight Guide Tour (SVG cutout + floating coachmark pointing at #platformer-guide-drawer) -->
+  <div id="guide-tour-layer" class="guide-tour-layer" aria-hidden="true">
+    <svg class="guide-tour-mask-svg" aria-hidden="true">
+      <defs>
+        <mask id="guide-tour-cutout-mask">
+          <rect x="0" y="0" width="100%" height="100%" fill="#ffffff"/>
+          <rect id="guide-tour-hole" x="0" y="0" width="0" height="0" rx="14" ry="14" fill="#000000"/>
+        </mask>
+      </defs>
+      <rect x="0" y="0" width="100%" height="100%" fill="rgba(10, 14, 24, 0.68)" mask="url(#guide-tour-cutout-mask)"/>
+    </svg>
+    <div id="guide-tour-ring" class="guide-tour-ring" aria-hidden="true"></div>
+    <div id="guide-tour-bubble" class="guide-tour-bubble" role="dialog" aria-modal="false" aria-labelledby="guide-tour-title">
+      <div class="guide-tour-head">
+        <span class="guide-tour-pill" data-key="platformerTourBadge">FIRST-TIME TIP</span>
+        <button type="button" class="guide-tour-skip" id="guide-tour-skip" data-key="skip">Skip</button>
+      </div>
+      <h3 id="guide-tour-title" data-key="platformerTourTitle">Open the Illustrated Field Guide</h3>
+      <p id="guide-tour-desc" data-key="platformerTourDesc">Starbound Sprint is packed with Portals, Sky Rings, Power-ups &amp; 8 Relics. Click the glowing bar below to open it and finish this quick guide!</p>
+      <div class="guide-tour-cta-cue" data-key="platformerTourCue">↓ Click the highlighted bar below to open</div>
+    </div>
+  </div>
 
   <script src="translations.js" charset="UTF-8"></script>
   <script src="script.js" charset="UTF-8"></script>

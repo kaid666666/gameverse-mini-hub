@@ -44,6 +44,7 @@
     const BEST_STAGE_KEY = 'platformerBestStage';
     const SRANK_KEY = 'platformerSRanks';
     const MODE_KEY = 'platformerMode';
+    const GUIDE_TOUR_KEY = 'platformerGuideTourSeen';
 
     // =========================================================================
     // 2. Five Stage Archetypes, Relics, Power-ups, Weather & 5 Biomes
@@ -954,6 +955,12 @@
     const guideDrawerEl = document.getElementById('platformer-guide-drawer');
     const guideTabsEl = document.getElementById('platformer-guide-tabs');
     const guideBodyEl = document.getElementById('platformer-guide-body');
+    const guideJumpBtn = document.getElementById('platformer-guide-jump');
+    const tourLayerEl = document.getElementById('guide-tour-layer');
+    const tourHoleEl = document.getElementById('guide-tour-hole');
+    const tourRingEl = document.getElementById('guide-tour-ring');
+    const tourBubbleEl = document.getElementById('guide-tour-bubble');
+    const tourSkipBtn = document.getElementById('guide-tour-skip');
 
     if (!canvas || !startBtn || !newBtn || !statusEl) return;
 
@@ -3079,20 +3086,131 @@
     bindHoldButton(touchJumpBtn, triggerJumpPress, triggerJumpRelease);
     bindHoldButton(touchDashBtn, triggerDashPress, () => {});
 
-    if (guideDrawerEl) {
-        guideDrawerEl.addEventListener('toggle', () => {
-            if (guideDrawerEl.open && running && !paused && !finished && !levelClear && !choosingRelic) {
+    // =========================================================================
+    // 6c. First-Visit Spotlight Onboarding Tour (Auto-scroll + Click-to-Open)
+    // =========================================================================
+    let guideTourActive = false;
+    let tourRafId = 0;
+
+    function updateTourSpotlightPosition() {
+        if (!guideTourActive || !guideDrawerEl || !tourHoleEl || !tourRingEl || !tourBubbleEl) return;
+        const rect = guideDrawerEl.getBoundingClientRect();
+        const pad = 6;
+        const x = Math.max(4, rect.left - pad);
+        const y = Math.max(4, rect.top - pad);
+        const w = Math.max(40, rect.width + pad * 2);
+        const h = Math.max(40, rect.height + pad * 2);
+
+        tourHoleEl.setAttribute('x', x.toFixed(1));
+        tourHoleEl.setAttribute('y', y.toFixed(1));
+        tourHoleEl.setAttribute('width', w.toFixed(1));
+        tourHoleEl.setAttribute('height', h.toFixed(1));
+
+        tourRingEl.style.left = `${x.toFixed(1)}px`;
+        tourRingEl.style.top = `${y.toFixed(1)}px`;
+        tourRingEl.style.width = `${w.toFixed(1)}px`;
+        tourRingEl.style.height = `${h.toFixed(1)}px`;
+
+        const bw = tourBubbleEl.offsetWidth || 380;
+        const bh = tourBubbleEl.offsetHeight || 156;
+        const bx = clamp(rect.left + rect.width * 0.5 - bw * 0.5, 12, window.innerWidth - bw - 12);
+        const spaceAbove = rect.top - 16;
+        let by;
+        if (spaceAbove >= bh + 18) {
+            by = rect.top - bh - 18;
+            tourBubbleEl.classList.remove('is-below');
+        } else {
+            by = Math.min(window.innerHeight - bh - 12, rect.bottom + 18);
+            tourBubbleEl.classList.add('is-below');
+        }
+        tourBubbleEl.style.left = `${bx.toFixed(1)}px`;
+        tourBubbleEl.style.top = `${by.toFixed(1)}px`;
+    }
+
+    function finishGuideTour(playedChime) {
+        if (!guideTourActive) return;
+        guideTourActive = false;
+        if (tourRafId) {
+            cancelAnimationFrame(tourRafId);
+            tourRafId = 0;
+        }
+        try { localStorage.setItem(GUIDE_TOUR_KEY, '1'); } catch (_) {}
+        if (tourLayerEl) {
+            tourLayerEl.classList.remove('is-active');
+            tourLayerEl.setAttribute('aria-hidden', 'true');
+        }
+        if (playedChime) SoundFX.crystal();
+    }
+
+    function startFirstVisitGuideTour() {
+        if (!guideDrawerEl || !tourLayerEl) return;
+        let seen = false;
+        try { seen = localStorage.getItem(GUIDE_TOUR_KEY) === '1'; } catch (_) {}
+        if (seen) return;
+
+        // Smoothly scroll the guide drawer into view so even small 1280x720 screens see it immediately!
+        setTimeout(() => {
+            if (guideDrawerEl.open) {
+                try { localStorage.setItem(GUIDE_TOUR_KEY, '1'); } catch (_) {}
+                return;
+            }
+            guideDrawerEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            guideTourActive = true;
+            tourLayerEl.classList.add('is-active');
+            tourLayerEl.setAttribute('aria-hidden', 'false');
+
+            const track = () => {
+                if (!guideTourActive) return;
+                updateTourSpotlightPosition();
+                tourRafId = requestAnimationFrame(track);
+            };
+            updateTourSpotlightPosition();
+            tourRafId = requestAnimationFrame(track);
+        }, 380);
+    }
+
+    if (tourSkipBtn) {
+        tourSkipBtn.addEventListener('click', () => finishGuideTour(false));
+    }
+
+    if (guideJumpBtn && guideDrawerEl) {
+        guideJumpBtn.addEventListener('click', () => {
+            if (guideTourActive) finishGuideTour(true);
+            guideDrawerEl.open = true;
+            if (running && !paused && !finished && !levelClear && !choosingRelic) {
                 paused = true;
                 updateButtons();
                 updateStatus();
             }
+            guideDrawerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
     }
+
+    if (guideDrawerEl) {
+        guideDrawerEl.addEventListener('toggle', () => {
+            if (guideDrawerEl.open) {
+                if (guideTourActive) finishGuideTour(true);
+                if (running && !paused && !finished && !levelClear && !choosingRelic) {
+                    paused = true;
+                    updateButtons();
+                    updateStatus();
+                }
+            }
+        });
+    }
+
+    window.addEventListener('keydown', (e) => {
+        if (guideTourActive && e.key === 'Escape') {
+            e.preventDefault();
+            finishGuideTour(false);
+        }
+    });
 
     document.addEventListener('languageChanged', () => { updateHud(true); updateButtons(); updateStatus(); renderFieldGuide(); draw(); });
 
     initAmbientMotes();
     renderFieldGuide();
     newGame(false);
+    startFirstVisitGuideTour();
     requestAnimationFrame(frame);
 })(typeof window !== 'undefined' ? window : globalThis);
