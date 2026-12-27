@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="GameVerse 横版动作探索游戏《星光冲刺》：星光冲刺、五大主题世界、天象奇遇、四大道具、秘境宝箱与过关三选一星辉赐福。">
+  <meta name="description" content="GameVerse 横版动作探索游戏《星光冲刺》：五大随机开局构型、五大主题世界、双生星门、星环加速、秘境宝箱、S/A/B 竞速评级与过关三选一星辉赐福。">
   <title>GameVerse - Starbound Sprint</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=13">
@@ -48,19 +48,24 @@
       <div class="platformer-header">
         <div>
           <h1 data-key="platformerTitle">Starbound Sprint</h1>
-          <p class="game-subtitle" data-key="platformerSubtitle">Dash across skies, uncover hidden shards, and draft Star Relics every stage.</p>
+          <p class="game-subtitle" data-key="platformerSubtitle">Five opening architectures, twin star-portals, sky boost rings, secret shards, and Star Relic drafts.</p>
         </div>
         <div id="platformer-status" class="game-status platformer-status-pill" role="status" aria-live="polite"></div>
       </div>
 
       <div class="game-toolbar platformer-toolbar">
         <div class="game-controls">
+          <div class="platformer-mode-switch" role="group" aria-label="Game mode" data-key-aria-label="platformerModeLabel">
+            <button type="button" class="platformer-mode-btn active" id="platformer-mode-voyage" data-mode="voyage" data-key="platformerModeVoyage" aria-pressed="true">Voyage</button>
+            <button type="button" class="platformer-mode-btn" id="platformer-mode-blitz" data-mode="blitz" data-key="platformerModeBlitz" aria-pressed="false">Blitz ×1.5</button>
+          </div>
           <button type="button" class="btn primary-btn" id="platformer-start" data-key="start">Start</button>
           <button type="button" class="btn" id="platformer-new" data-key="newGame">New Game</button>
           <button type="button" class="btn platformer-sfx-btn" id="platformer-mute" aria-pressed="false" data-key="platformerSoundOn">SFX: On</button>
         </div>
         <div class="platformer-meta-pills">
           <span class="platformer-chip" id="platformer-level"></span>
+          <span class="platformer-chip platformer-arch-chip" id="platformer-archetype"></span>
           <span class="platformer-chip platformer-weather-chip" id="platformer-weather"></span>
           <span class="platformer-chip" id="platformer-stars"></span>
           <span class="platformer-chip platformer-shard-chip" id="platformer-shards"></span>
@@ -79,12 +84,17 @@
           data-key-aria-label="platformerCanvasLabel"
         ></canvas>
 
-        <!-- Between-Stage 3-Choose-1 Star Relic Blessing Overlay -->
+        <!-- Between-Stage Rank Report + 3-Choose-1 Star Relic Blessing Overlay -->
         <div id="platformer-relic-overlay" class="platformer-relic-overlay" role="dialog" aria-modal="true" aria-hidden="true">
           <div class="platformer-relic-modal">
-            <div class="relic-modal-kicker" id="relic-modal-kicker"></div>
-            <h2 id="relic-modal-title"></h2>
-            <p class="relic-modal-sub" id="relic-modal-sub"></p>
+            <div class="relic-report-head">
+              <div class="relic-rank-badge" id="relic-rank-badge">S</div>
+              <div class="relic-report-copy">
+                <div class="relic-modal-kicker" id="relic-modal-kicker"></div>
+                <h2 id="relic-modal-title"></h2>
+                <p class="relic-modal-sub" id="relic-modal-sub"></p>
+              </div>
+            </div>
             <div class="relic-next-preview" id="relic-next-preview"></div>
             <div class="relic-cards-grid" id="relic-cards-grid"></div>
             <div class="relic-modal-hint" id="relic-modal-hint"></div>
@@ -126,7 +136,7 @@
         </div>
         <div class="platformer-tips-line">
           <strong data-key="howToPlay">How to Play:</strong>
-          <span data-key="platformerHow1">Chain jumps, Star-Dash through enemies, ride wind updrafts and dash crystals to hidden sky chests and 3 Star-Cores, and draft a permanent Star Relic after every stage.</span>
+          <span data-key="platformerHow1">Every run opens with a randomized biome and terrain architecture (Cliff Dive, Sky Ascent, Twin Portals, Dual-Track, or Kinetic Speedway). Chain Star-Rings, Boost Strips, Dash Crystals, and Portals for S-Rank clears and permanent Star Relics.</span>
         </div>
       </div>
     </div>

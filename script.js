@@ -935,14 +935,19 @@ function initCursorBreathEffect() {
 
     function renderFluidSmoke(isDark) {
         const data = imgData.data;
-        // Monotonic translucent vapor palette (zero hollow rings, pure volumetric wisps)
-        const baseR = isDark ? 220 : 88;
-        const baseG = isDark ? 228 : 95;
-        const baseB = isDark ? 240 : 106;
-        const coreR = isDark ? 250 : 44;
-        const coreG = isDark ? 248 : 50;
-        const coreB = isDark ? 242 : 60;
-        const maxAlpha = isDark ? 0.38 : 0.34;
+        // Radiant, non-gloomy dual-tone iridescent fluid mist:
+        // Light mode: Sunlit Dawn Apricot-Gold -> Warm Cinnabar Coral, with subtle Celadon swirl highlights
+        // Dark mode: Aurora Teal-Mint -> Starlight Amber Gold, with subtle Vermilion swirl highlights
+        const baseR = isDark ? 72 : 236;
+        const baseG = isDark ? 214 : 172;
+        const baseB = isDark ? 194 : 96;
+        const coreR = isDark ? 250 : 218;
+        const coreG = isDark ? 196 : 98;
+        const coreB = isDark ? 98 : 60;
+        const swirlR = isDark ? 244 : 44;
+        const swirlG = isDark ? 120 : 158;
+        const swirlB = isDark ? 86 : 140;
+        const maxAlpha = isDark ? 0.42 : 0.38;
 
         for (let i = 0; i < N; i++) {
             const d = dens[i];
@@ -953,10 +958,14 @@ function initCursorBreathEffect() {
             }
             const t = d < 1 ? d : 1;
             const smooth = t * t * (3 - 2 * t);
-            const alpha = Math.min(1, Math.pow(t, 0.78)) * maxAlpha;
-            data[p] = (baseR + (coreR - baseR) * smooth) | 0;
-            data[p + 1] = (baseG + (coreG - baseG) * smooth) | 0;
-            data[p + 2] = (baseB + (coreB - baseB) * smooth) | 0;
+            const vort = Math.min(1, Math.abs(curl[i]) * 0.14) * 0.28;
+            const alpha = Math.min(1, Math.pow(t, 0.76)) * maxAlpha;
+            const r0 = baseR + (coreR - baseR) * smooth;
+            const g0 = baseG + (coreG - baseG) * smooth;
+            const b0 = baseB + (coreB - baseB) * smooth;
+            data[p] = (r0 + (swirlR - r0) * vort) | 0;
+            data[p + 1] = (g0 + (swirlG - g0) * vort) | 0;
+            data[p + 2] = (b0 + (swirlB - b0) * vort) | 0;
             data[p + 3] = (alpha * 255) | 0;
         }
 
