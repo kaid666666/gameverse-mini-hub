@@ -358,9 +358,17 @@ function initHeroInkCanvas() {
             const crestBoost = Math.max(0, -norm) * 0.048 * ampScale * waveBlend;
             const scale = (0.94 + 0.06 * spring) + crestBoost;
 
-            c.el.style.opacity = introOpacity.toFixed(3);
-            c.el.style.filter = introBlur > 0.08 ? `blur(${introBlur.toFixed(2)}px)` : 'none';
-            c.el.style.transform = `translate3d(0, ${(introY + waveY).toFixed(2)}px, 0) rotate(${tiltDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+            const ashF = c.el._ashFactor || 0;
+            const ashDx = c.el._ashDx || 0;
+            const ashDy = c.el._ashDy || 0;
+            const ashRot = c.el._ashRot || 0;
+            const finalOpacity = introOpacity * (1 - ashF);
+            const finalBlur = introBlur + ashF * 4.5;
+            const finalScale = scale * (1 - ashF * 0.34);
+
+            c.el.style.opacity = finalOpacity.toFixed(3);
+            c.el.style.filter = finalBlur > 0.08 ? `blur(${finalBlur.toFixed(2)}px)` : 'none';
+            c.el.style.transform = `translate3d(${(ashDx * ashF).toFixed(2)}px, ${(introY + waveY + ashDy * ashF).toFixed(2)}px, 0) rotate(${(tiltDeg + ashRot * ashF).toFixed(2)}deg) scale(${finalScale.toFixed(4)})`;
         }
 
         // Sync the vermilion seal delicately with the tail of the ink wave
@@ -555,8 +563,514 @@ function initInkTitles() {
     if (ctrl) ctrl.syncChars();
 }
 
+let typewriterTimers = new WeakMap();
+
 function startTypewriterEffect(element, text) {
-    element.textContent = text;
+    if (!element) return;
+    const prevTimer = typewriterTimers.get(element);
+    if (prevTimer) {
+        clearTimeout(prevTimer);
+        typewriterTimers.delete(element);
+    }
+    const str = String(text || '');
+    element.setAttribute('aria-label', str);
+    element.dataset.windText = '1';
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        element.textContent = '';
+        for (const ch of Array.from(str)) {
+            const sp = document.createElement('span');
+            sp.className = 'wind-ch';
+            sp.setAttribute('aria-hidden', 'true');
+            sp.textContent = ch;
+            element.appendChild(sp);
+        }
+        return;
+    }
+
+    element.textContent = '';
+    const caret = document.createElement('span');
+    caret.className = 'typewriter-caret';
+    caret.setAttribute('aria-hidden', 'true');
+    element.appendChild(caret);
+
+    const chars = Array.from(str);
+    let idx = 0;
+
+    function step() {
+        if (idx >= chars.length) {
+            caret.classList.add('is-done');
+            typewriterTimers.delete(element);
+            return;
+        }
+        const ch = chars[idx++];
+        const span = document.createElement('span');
+        span.className = 'wind-ch';
+        span.setAttribute('aria-hidden', 'true');
+        span.textContent = ch;
+        element.insertBefore(span, caret);
+
+        const isCjk = /[\u4e00-\u9fff]/.test(ch);
+        const isPause = /[，。、,.!?！？—]/.test(ch);
+        const delay = (isCjk ? 42 : 24) + (isPause ? 145 : 0);
+        typewriterTimers.set(element, setTimeout(step, delay));
+    }
+
+    typewriterTimers.set(element, setTimeout(step, 180));
+}
+
+// =========================================================================
+// Natural Cursor Breath Airflow + Text Ash-Disintegration & Reassembly
+// =========================================================================
+let cursorBreathController = null;
+
+function prepareWindTextNodes() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Only decorate readable copy elements on pages that have the homepage hero/sections
+    const selectors = [
+        '.hero-badge span',
+        '.hero-spec-value',
+        '.hero-spec-label',
+        '.section-kicker',
+        '.section-header p',
+        '.game-info h3',
+        '.about-card h3',
+        '.about-card p',
+        '.progress-card h3',
+        '.featured-exhibit-side h3',
+        '.featured-exhibit-side p',
+        '.console-module-name',
+        '.console-module-spec',
+        '.nav-links a'
+    ];
+    const nodes = document.querySelectorAll(selectors.join(','));
+    nodes.forEach(el => {
+        if (el.classList.contains('typewriter-text') || el.classList.contains('ink-title')) return;
+        const raw = (el.textContent || '');
+        if (!raw.trim()) return;
+        el.dataset.windText = '1';
+        el.setAttribute('aria-label', raw.trim());
+        el.textContent = '';
+        const frag = document.createDocumentFragment();
+        for (const ch of Array.from(raw)) {
+            if (ch === '\n') continue;
+            const span = document.createElement('span');
+            span.className = 'wind-ch';
+            span.setAttribute('aria-hidden', 'true');
+            span.textContent = ch;
+            frag.appendChild(span);
+        }
+        el.appendChild(frag);
+    });
+}
+
+function initCursorBreathEffect() {
+    if (cursorBreathController) return cursorBreathController;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+    if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return null;
+
+    const canvas = document.createElement('canvas');
+    canvas.className = 'cursor-breath-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        canvas.remove();
+        return null;
+    }
+
+    let vw = window.innerWidth;
+    let vh = window.innerHeight;
+    let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+    function resize() {
+        vw = window.innerWidth;
+        vh = window.innerHeight;
+        dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(vw * dpr);
+        canvas.height = Math.round(vh * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize, { passive: true });
+
+    const puffs = [];      // Soft visible misty breath clouds
+    const wisps = [];      // Curling silky airflow ribbons
+    const embers = [];     // Windblown ink/ash motes from scattered characters
+    const heroAshes = [];  // Smooth ash-factor tweens for .ink-hero-title .ink-char
+
+    let rafId = 0;
+    let lastTs = 0;
+    let prevX = null;
+    let prevY = null;
+    let smoothVx = 1;
+    let smoothVy = 0;
+    let lastEmitTs = 0;
+    let lastHitTs = 0;
+
+    function ensureLoop() {
+        if (!rafId) {
+            lastTs = 0;
+            rafId = requestAnimationFrame(tick);
+        }
+    }
+
+    function parseRgb(cssColor) {
+        const m = String(cssColor || '').match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/);
+        if (m) return `${m[1]}, ${m[2]}, ${m[3]}`;
+        return document.body.classList.contains('dark-theme') ? '242, 238, 230' : '22, 25, 31';
+    }
+
+    function emitBreath(x, y, dirX, dirY, speed) {
+        const clampedSpd = Math.min(24, Math.max(2.5, speed));
+        // 1. Translucent organic breath plume (visible over empty paper & dark backgrounds)
+        if (puffs.length < 75) {
+            const spread = (Math.random() - 0.5) * 0.55;
+            const cosS = Math.cos(spread);
+            const sinS = Math.sin(spread);
+            const bx = dirX * cosS - dirY * sinS;
+            const by = dirX * sinS + dirY * cosS;
+            puffs.push({
+                x: x + bx * 8 + (Math.random() - 0.5) * 6,
+                y: y + by * 8 + (Math.random() - 0.5) * 6,
+                vx: bx * (36 + clampedSpd * 3.8),
+                vy: by * (36 + clampedSpd * 3.8) - 8,
+                r: 9 + Math.random() * 7,
+                maxR: 28 + Math.random() * 18 + clampedSpd * 0.7,
+                life: 0,
+                maxLife: 0.62 + Math.random() * 0.34,
+                curl: (Math.random() - 0.5) * 2.4,
+                alpha: 0.14 + Math.min(0.08, clampedSpd * 0.004)
+            });
+        }
+
+        // 2. Silky curling wind filament tracing the exhale flow
+        if (wisps.length < 36 && Math.random() < 0.72) {
+            const perpX = -dirY;
+            const perpY = dirX;
+            const off = (Math.random() - 0.5) * 14;
+            wisps.push({
+                pts: [{ x: x + perpX * off, y: y + perpY * off }],
+                x: x + perpX * off,
+                y: y + perpY * off,
+                vx: dirX * (78 + clampedSpd * 5.2),
+                vy: dirY * (78 + clampedSpd * 5.2) - 6,
+                curlPhase: Math.random() * Math.PI * 2,
+                curlAmp: (18 + Math.random() * 20) * (Math.random() < 0.5 ? 1 : -1),
+                life: 0,
+                maxLife: 0.48 + Math.random() * 0.26,
+                width: 0.9 + Math.random() * 0.85,
+                alpha: 0.24 + Math.min(0.12, clampedSpd * 0.005)
+            });
+        }
+        ensureLoop();
+    }
+
+    function scatterChar(span, dirX, dirY, speed) {
+        const now = performance.now();
+        if (span._windBusy || (span._windCooldown && now < span._windCooldown)) return;
+        const rect = span.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        span._windBusy = true;
+        const rgb = parseRgb(getComputedStyle(span).color);
+        const burst = Math.min(1.6, Math.max(0.75, speed / 12));
+        const dx = dirX * (22 + Math.random() * 22) * burst + (Math.random() - 0.5) * 14;
+        const dy = dirY * (18 + Math.random() * 18) * burst - 10 - Math.random() * 10;
+        const rot = (dirX >= 0 ? 1 : -1) * (10 + Math.random() * 22);
+        const isHeroInk = Boolean(span.closest('.ink-hero-title'));
+
+        // Spawn fine drifting ink-ash particles at character's exact pixel box
+        const count = Math.min(14, Math.max(7, Math.round((rect.width * rect.height) / 34)));
+        const holdSec = 0.88 + Math.random() * 0.26;
+        const reformSec = 0.46;
+
+        for (let i = 0; i < count; i++) {
+            if (embers.length > 340) break;
+            const ox = rect.left + Math.random() * rect.width;
+            const oy = rect.top + Math.random() * rect.height;
+            const angSpread = (Math.random() - 0.5) * 1.15;
+            const c = Math.cos(angSpread);
+            const s = Math.sin(angSpread);
+            const wx = dirX * c - dirY * s;
+            const wy = dirX * s + dirY * c;
+            const spd = (46 + Math.random() * 88) * burst;
+            embers.push({
+                x: ox,
+                y: oy,
+                ox,
+                oy,
+                vx: wx * spd,
+                vy: wy * spd - 14 - Math.random() * 22,
+                r: 1.0 + Math.random() * 1.75,
+                rgb,
+                life: 0,
+                scatterDur: holdSec * (0.72 + Math.random() * 0.22),
+                totalDur: holdSec + reformSec,
+                returnHome: i % 2 === 0, // half condense back cleanly into the reforming glyph
+                swirl: (Math.random() - 0.5) * 3.4,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        if (isHeroInk) {
+            span._ashDx = dx;
+            span._ashDy = dy;
+            span._ashRot = rot;
+            heroAshes.push({
+                el: span,
+                elapsed: 0,
+                outDur: 0.22,
+                holdDur: holdSec,
+                inDur: reformSec
+            });
+        } else {
+            span.style.setProperty('--wx', `${dx.toFixed(1)}px`);
+            span.style.setProperty('--wy', `${dy.toFixed(1)}px`);
+            span.style.setProperty('--wrot', `${rot.toFixed(1)}deg`);
+            span.classList.remove('wind-reform');
+            span.classList.add('wind-ash');
+
+            setTimeout(() => {
+                if (!span.isConnected) return;
+                span.classList.remove('wind-ash');
+                span.classList.add('wind-reform');
+                setTimeout(() => {
+                    if (!span.isConnected) return;
+                    span.classList.remove('wind-reform');
+                    span._windBusy = false;
+                    span._windCooldown = performance.now() + 360;
+                }, Math.round(reformSec * 1000) + 80);
+            }, Math.round(holdSec * 1000));
+        }
+
+        ensureLoop();
+    }
+
+    function probeAndScatterText(cx, cy, dirX, dirY, speed) {
+        const hitHosts = new Set();
+        const probes = [
+            [cx, cy],
+            [cx + 18, cy],
+            [cx - 18, cy],
+            [cx, cy + 14],
+            [cx, cy - 14]
+        ];
+        for (const [px, py] of probes) {
+            if (px < 0 || py < 0 || px > vw || py > vh) continue;
+            const el = document.elementFromPoint(px, py);
+            if (!el) continue;
+            const host = el.closest('[data-wind-text], .ink-title');
+            if (host) hitHosts.add(host);
+        }
+        if (!hitHosts.size) return;
+
+        const radius = 42;
+        hitHosts.forEach(host => {
+            const chars = host.querySelectorAll('.wind-ch, .ink-char');
+            for (let i = 0; i < chars.length; i++) {
+                const sp = chars[i];
+                if (sp._windBusy) continue;
+                const r = sp.getBoundingClientRect();
+                if (!r.width || !r.height) continue;
+                const mx = r.left + r.width * 0.5;
+                const my = r.top + r.height * 0.5;
+                if (Math.hypot(mx - cx, my - cy) <= radius) {
+                    scatterChar(sp, dirX, dirY, speed);
+                }
+            }
+        });
+    }
+
+    function tick(ts) {
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+
+        ctx.clearRect(0, 0, vw, vh);
+        const isDark = document.body.classList.contains('dark-theme');
+        const puffRgb = isDark ? '230, 236, 246' : '64, 72, 86';
+        const puffHiRgb = isDark ? '255, 252, 245' : '255, 253, 248';
+        const wispRgb = isDark ? '234, 238, 246' : '46, 54, 66';
+
+        // 1. Update & draw natural misty breath clouds
+        for (let i = puffs.length - 1; i >= 0; i--) {
+            const p = puffs[i];
+            p.life += dt;
+            if (p.life >= p.maxLife) {
+                puffs.splice(i, 1);
+                continue;
+            }
+            const t = p.life / p.maxLife;
+            const drag = Math.pow(0.14, dt);
+            p.vx *= drag;
+            p.vy *= drag;
+            p.x += (p.vx + Math.sin(p.life * 6 + p.curl) * 14 * p.curl) * dt;
+            p.y += (p.vy - 9) * dt;
+            const curR = p.r + (p.maxR - p.r) * (1 - Math.pow(1 - t, 2.2));
+            const fade = Math.sin(Math.min(1, t) * Math.PI) * (1 - t * 0.35);
+            const a = p.alpha * fade;
+
+            const grad = ctx.createRadialGradient(p.x, p.y, curR * 0.08, p.x, p.y, curR);
+            grad.addColorStop(0, `rgba(${puffHiRgb}, ${(a * 0.85).toFixed(3)})`);
+            grad.addColorStop(0.45, `rgba(${puffRgb}, ${(a * 0.62).toFixed(3)})`);
+            grad.addColorStop(1, `rgba(${puffRgb}, 0)`);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, curR, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 2. Update & draw curling wind filaments
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (let i = wisps.length - 1; i >= 0; i--) {
+            const w = wisps[i];
+            w.life += dt;
+            if (w.life >= w.maxLife) {
+                wisps.splice(i, 1);
+                continue;
+            }
+            const t = w.life / w.maxLife;
+            const drag = Math.pow(0.18, dt);
+            w.vx *= drag;
+            w.vy *= drag;
+            const swirl = Math.sin(w.life * 11 + w.curlPhase) * w.curlAmp;
+            w.x += (w.vx + swirl * 0.6) * dt;
+            w.y += (w.vy - 6 + Math.cos(w.life * 9 + w.curlPhase) * 14) * dt;
+            w.pts.push({ x: w.x, y: w.y });
+            if (w.pts.length > 14) w.pts.shift();
+
+            if (w.pts.length >= 3) {
+                const alpha = w.alpha * Math.sin(t * Math.PI) * (1 - t * 0.28);
+                ctx.strokeStyle = `rgba(${wispRgb}, ${alpha.toFixed(3)})`;
+                ctx.lineWidth = w.width * (1 - t * 0.45);
+                ctx.beginPath();
+                ctx.moveTo(w.pts[0].x, w.pts[0].y);
+                for (let k = 1; k < w.pts.length - 1; k++) {
+                    const mx = (w.pts[k].x + w.pts[k + 1].x) * 0.5;
+                    const my = (w.pts[k].y + w.pts[k + 1].y) * 0.5;
+                    ctx.quadraticCurveTo(w.pts[k].x, w.pts[k].y, mx, my);
+                }
+                const last = w.pts[w.pts.length - 1];
+                ctx.lineTo(last.x, last.y);
+                ctx.stroke();
+            }
+        }
+
+        // 3. Update & draw windblown ash/ink ember motes (scatter -> coalesce back)
+        for (let i = embers.length - 1; i >= 0; i--) {
+            const e = embers[i];
+            e.life += dt;
+            if (e.life >= e.totalDur) {
+                embers.splice(i, 1);
+                continue;
+            }
+            let alpha = 0;
+            let drawR = e.r;
+            if (e.life < e.scatterDur) {
+                const p = e.life / e.scatterDur;
+                const drag = Math.pow(0.16, dt);
+                e.vx *= drag;
+                e.vy *= drag;
+                e.x += (e.vx + Math.sin(e.life * 9 + e.phase) * 16 * e.swirl) * dt;
+                e.y += (e.vy - 10 * dt);
+                alpha = (1 - p * 0.72) * 0.88;
+                drawR = e.r * (1 - p * 0.35);
+            } else if (e.returnHome) {
+                const p = (e.life - e.scatterDur) / Math.max(0.05, e.totalDur - e.scatterDur);
+                const pull = 1 - Math.exp(-9.5 * dt);
+                e.x += (e.ox - e.x) * pull;
+                e.y += (e.oy - e.y) * pull;
+                alpha = Math.sin(p * Math.PI) * 0.78;
+                drawR = e.r * (0.65 + 0.35 * (1 - p));
+            } else {
+                const p = (e.life - e.scatterDur) / Math.max(0.05, e.totalDur - e.scatterDur);
+                e.x += e.vx * dt * 0.3;
+                e.y += (e.vy * 0.3 - 12) * dt;
+                alpha = Math.max(0, (1 - p) * 0.25);
+                drawR = e.r * 0.55;
+            }
+
+            if (alpha > 0.015) {
+                ctx.fillStyle = `rgba(${e.rgb}, ${alpha.toFixed(3)})`;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, Math.max(0.45, drawR), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        // 4. Advance hero calligraphic .ink-char ash & reassembly tweens
+        for (let i = heroAshes.length - 1; i >= 0; i--) {
+            const h = heroAshes[i];
+            h.elapsed += dt;
+            if (!h.el.isConnected) {
+                heroAshes.splice(i, 1);
+                continue;
+            }
+            if (h.elapsed < h.outDur) {
+                const p = h.elapsed / h.outDur;
+                h.el._ashFactor = p * p;
+            } else if (h.elapsed < h.outDur + h.holdDur) {
+                h.el._ashFactor = 1;
+            } else if (h.elapsed < h.outDur + h.holdDur + h.inDur) {
+                const p = (h.elapsed - h.outDur - h.holdDur) / h.inDur;
+                h.el._ashFactor = 1 - (1 - Math.pow(1 - p, 3));
+            } else {
+                h.el._ashFactor = 0;
+                h.el._windBusy = false;
+                h.el._windCooldown = performance.now() + 360;
+                heroAshes.splice(i, 1);
+            }
+        }
+
+        if (puffs.length || wisps.length || embers.length || heroAshes.length) {
+            rafId = requestAnimationFrame(tick);
+        } else {
+            rafId = 0;
+        }
+    }
+
+    window.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') return;
+        if (e.target && e.target.tagName === 'CANVAS') return;
+        const cx = e.clientX;
+        const cy = e.clientY;
+        const now = performance.now();
+
+        if (prevX == null) {
+            prevX = cx;
+            prevY = cy;
+            return;
+        }
+        const dx = cx - prevX;
+        const dy = cy - prevY;
+        const dist = Math.hypot(dx, dy);
+        prevX = cx;
+        prevY = cy;
+        if (dist < 1.2) return;
+
+        const nx = dx / dist;
+        const ny = dy / dist;
+        smoothVx = smoothVx * 0.55 + nx * 0.45;
+        smoothVy = smoothVy * 0.55 + ny * 0.45;
+        const norm = Math.hypot(smoothVx, smoothVy) || 1;
+        const dirX = smoothVx / norm;
+        const dirY = smoothVy / norm;
+
+        if (now - lastEmitTs >= 24) {
+            lastEmitTs = now;
+            emitBreath(cx, cy, dirX, dirY, dist);
+        }
+        if (now - lastHitTs >= 28) {
+            lastHitTs = now;
+            probeAndScatterText(cx, cy, dirX, dirY, dist);
+        }
+    }, { passive: true });
+
+    cursorBreathController = { prepareWindTextNodes, emitBreath };
+    return cursorBreathController;
 }
 
 // Update page language based on selected language
@@ -639,6 +1153,8 @@ function updatePageLanguage(lang) {
 
     updateLocalProgress();
     initInkTitles();
+    prepareWindTextNodes();
+    initCursorBreathEffect();
 
     // --- Dispatch event for other scripts (like memory game) ---
     const event = new CustomEvent('languageChanged', { detail: { language: lang } });

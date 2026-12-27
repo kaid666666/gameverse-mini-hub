@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="GameVerse 的原创横版平台跳跃游戏《星光冲刺》，拥有精准跳跃物理、可验证关卡算法与多主题手绘风 Canvas 场景。">
+  <meta name="description" content="GameVerse 横版动作探索游戏《星光冲刺》：星光冲刺、五大主题世界、天象奇遇、四大道具、秘境宝箱与过关三选一星辉赐福。">
   <title>GameVerse - Starbound Sprint</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=13">
@@ -48,7 +48,7 @@
       <div class="platformer-header">
         <div>
           <h1 data-key="platformerTitle">Starbound Sprint</h1>
-          <p class="game-subtitle" data-key="platformerSubtitle">Run, jump, collect stars, and reach the beacon.</p>
+          <p class="game-subtitle" data-key="platformerSubtitle">Dash across skies, uncover hidden shards, and draft Star Relics every stage.</p>
         </div>
         <div id="platformer-status" class="game-status platformer-status-pill" role="status" aria-live="polite"></div>
       </div>
@@ -61,7 +61,9 @@
         </div>
         <div class="platformer-meta-pills">
           <span class="platformer-chip" id="platformer-level"></span>
+          <span class="platformer-chip platformer-weather-chip" id="platformer-weather"></span>
           <span class="platformer-chip" id="platformer-stars"></span>
+          <span class="platformer-chip platformer-shard-chip" id="platformer-shards"></span>
           <span class="platformer-chip" id="platformer-score"></span>
           <span class="platformer-chip" id="platformer-best"></span>
           <span class="platformer-chip platformer-lives-chip" id="platformer-lives"></span>
@@ -76,6 +78,24 @@
           aria-label="Starbound Sprint game canvas"
           data-key-aria-label="platformerCanvasLabel"
         ></canvas>
+
+        <!-- Between-Stage 3-Choose-1 Star Relic Blessing Overlay -->
+        <div id="platformer-relic-overlay" class="platformer-relic-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+          <div class="platformer-relic-modal">
+            <div class="relic-modal-kicker" id="relic-modal-kicker"></div>
+            <h2 id="relic-modal-title"></h2>
+            <p class="relic-modal-sub" id="relic-modal-sub"></p>
+            <div class="relic-next-preview" id="relic-next-preview"></div>
+            <div class="relic-cards-grid" id="relic-cards-grid"></div>
+            <div class="relic-modal-hint" id="relic-modal-hint"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Run Relics & Discovery Codex Strip -->
+      <div class="platformer-loadout-strip" id="platformer-loadout-strip">
+        <div class="loadout-relics" id="platformer-relics-bar"></div>
+        <div class="loadout-codex" id="platformer-codex"></div>
       </div>
 
       <div class="platformer-touch-controls" aria-label="Touch controls">
@@ -87,20 +107,26 @@
             <i class="fas fa-arrow-right" aria-hidden="true"></i>
           </button>
         </div>
-        <button type="button" class="touch-btn touch-jump-btn" id="touch-jump" aria-label="Jump" data-key-aria-label="platformerTouchJump">
-          <i class="fas fa-arrow-up" aria-hidden="true"></i>
-          <span data-key="platformerTouchJump">Jump</span>
-        </button>
+        <div class="platformer-touch-actions">
+          <button type="button" class="touch-btn touch-dash-btn" id="touch-dash" aria-label="Dash" data-key-aria-label="platformerTouchDash">
+            <i class="fas fa-bolt" aria-hidden="true"></i>
+            <span data-key="platformerTouchDash">Dash</span>
+          </button>
+          <button type="button" class="touch-btn touch-jump-btn" id="touch-jump" aria-label="Jump" data-key-aria-label="platformerTouchJump">
+            <i class="fas fa-arrow-up" aria-hidden="true"></i>
+            <span data-key="platformerTouchJump">Jump</span>
+          </button>
+        </div>
       </div>
 
       <div class="platformer-howto">
         <div class="platformer-controls-line">
           <i class="fas fa-keyboard" aria-hidden="true"></i>
-          <span data-key="platformerControls">← → / AD move · Space/W jump (double-jump) · P pause</span>
+          <span data-key="platformerControls">← → / AD move · Space/W jump · Shift/K/X Star-Dash · 1/2/3 pick Relic · P pause</span>
         </div>
         <div class="platformer-tips-line">
           <strong data-key="howToPlay">How to Play:</strong>
-          <span data-key="platformerHow1">Tap for a short hop, hold to jump higher, and tap again mid-air to double-jump. Use spring pads, stomp critters, light checkpoints, and reach the beacon.</span>
+          <span data-key="platformerHow1">Chain jumps, Star-Dash through enemies, ride wind updrafts and dash crystals to hidden sky chests and 3 Star-Cores, and draft a permanent Star Relic after every stage.</span>
         </div>
       </div>
     </div>
@@ -108,7 +134,7 @@
 
   <footer>
     <div class="footer-bottom">
-      <p>&copy; 2025 GameVerse. <span data-key="allRightsReserved">All Rights Reserved</span></p>
+      <p>&copy; 2026 GameVerse. <span data-key="allRightsReserved">All Rights Reserved</span></p>
     </div>
   </footer>
 
