@@ -951,6 +951,9 @@
     const relicHintEl = document.getElementById('relic-modal-hint');
     const relicsBarEl = document.getElementById('platformer-relics-bar');
     const codexEl = document.getElementById('platformer-codex');
+    const guideDrawerEl = document.getElementById('platformer-guide-drawer');
+    const guideTabsEl = document.getElementById('platformer-guide-tabs');
+    const guideBodyEl = document.getElementById('platformer-guide-body');
 
     if (!canvas || !startBtn || !newBtn || !statusEl) return;
 
@@ -1159,6 +1162,196 @@
         }
     }
 
+    // =========================================================================
+    // 6b. Illustrated Collapsible Field Guide (1:1 SVG Swatches + Live Codex)
+    // =========================================================================
+    let activeGuideTab = 'all';
+
+    const GUIDE_ICONS = {
+        jump: `<svg viewBox="0 0 36 36" fill="none"><ellipse cx="18" cy="7" rx="8" ry="2.6" stroke="#ffe588" stroke-width="1.8"/><rect x="12" y="13" width="12" height="10" rx="4" fill="#3a5985"/><rect x="12" y="12" width="12" height="3.2" rx="1.6" fill="#ff6b6b"/><circle cx="18" cy="11" r="4.8" fill="#fce0bd"/><path d="M13.2 10.2a4.8 4.8 0 0 1 9.6 0Z" fill="#2f4b73"/><path d="M18 32v-6m0 0-3.5 3.5M18 26l3.5 3.5" stroke="#ffe588" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        dash: `<svg viewBox="0 0 36 36" fill="none"><rect x="4" y="11" width="9" height="14" rx="4" fill="#38bdf8" opacity="0.28"/><rect x="11" y="11" width="9" height="14" rx="4" fill="#38bdf8" opacity="0.52"/><path d="M18 8l12 10-12 10 3.2-7.2H8v-5.6h13.2L18 8Z" fill="#67e8f9" stroke="#e0f2fe" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+        rank: `<svg viewBox="0 0 36 36" fill="none"><rect x="5" y="5" width="26" height="26" rx="7" fill="#eab308"/><rect x="7" y="7" width="22" height="22" rx="5" fill="#facc15"/><text x="18" y="23.5" text-anchor="middle" font-family="ui-monospace,sans-serif" font-weight="900" font-size="16" fill="#131519">S</text></svg>`,
+        spring: `<svg viewBox="0 0 36 36" fill="none"><rect x="8" y="27" width="20" height="4" rx="2" fill="#64748b"/><path d="M12 27l12-4-12-4 12-4" stroke="#ffd666" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="10" width="24" height="6" rx="3" fill="#f97316"/><rect x="10" y="11.5" width="16" height="2" rx="1" fill="#fff2cc"/></svg>`,
+        crystal: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="13" fill="#2dd4bf" opacity="0.22"/><path d="M18 5l10 13-10 13L8 18 18 5Z" fill="#2dd4bf"/><path d="M18 9l4.5 7.5L18 20l-4.5-3.5L18 9Z" fill="#ccfbf1"/></svg>`,
+        ring: `<svg viewBox="0 0 36 36" fill="none"><g transform="rotate(-14 18 18)"><ellipse cx="18" cy="18" rx="8.5" ry="13.5" stroke="#67e8f9" stroke-width="3.6"/><ellipse cx="18" cy="18" rx="5" ry="9" stroke="#fde047" stroke-width="1.7"/></g></svg>`,
+        portal: `<svg viewBox="0 0 36 36" fill="none"><path d="M11 17c4-6 10-6 14 0" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="2.5 2.5"/><ellipse cx="10.5" cy="19" rx="5.5" ry="9" stroke="#38bdf8" stroke-width="2.6" fill="#e0f2fe" fill-opacity="0.35"/><ellipse cx="25.5" cy="19" rx="5.5" ry="9" stroke="#fbbf24" stroke-width="2.6" fill="#fef3c7" fill-opacity="0.35"/></svg>`,
+        updraft: `<svg viewBox="0 0 36 36" fill="none"><rect x="8" y="4" width="20" height="28" rx="8" fill="#5eead4" opacity="0.16"/><path d="M13 29c2-5-2-9 1-15m5 17c2-6-2-10 1-18m5 15c1-4-2-8 1-13" stroke="#99f6e4" stroke-width="2" stroke-linecap="round"/></svg>`,
+        crumble: `<svg viewBox="0 0 36 36" fill="none"><rect x="4" y="13" width="28" height="11" rx="3.5" fill="#b88856" stroke="#f59e0b" stroke-width="1.2"/><path d="M13 13l2 5-1.5 6M23 13l-2 5.5 2 5.5" stroke="#fef08a" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="28" r="1.4" fill="#fcd34d"/><circle cx="22" cy="29.5" r="1.2" fill="#f59e0b"/></svg>`,
+        boost: `<svg viewBox="0 0 36 36" fill="none"><rect x="3" y="13" width="30" height="11" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.2"/><path d="M9 15.5l4.5 3-4.5 3M16.5 15.5l4.5 3-4.5 3M24 15.5l4.5 3-4.5 3" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+        chest: `<svg viewBox="0 0 36 36" fill="none"><rect x="5" y="16" width="18" height="12" rx="2.5" fill="#7c4a26"/><rect x="4" y="11" width="20" height="6" rx="2.5" fill="#9c5d2f"/><rect x="6" y="16" width="16" height="2" fill="#facc15"/><rect x="12.5" y="15.5" width="3.5" height="5" rx="1" fill="#facc15"/><path d="M27 7l5 7-5 7-5-7 5-7Z" fill="#d946ef"/><path d="M27 10.5l2.2 3.5-2.2 3.5-2.2-3.5 2.2-3.5Z" fill="#fae8ff"/></svg>`,
+        magnet: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" fill="#5ce1e6" opacity="0.2"/><circle cx="18" cy="18" r="10.5" fill="#141925" stroke="#5ce1e6" stroke-width="2.2"/><circle cx="18" cy="18" r="5" stroke="#5ce1e6" stroke-width="1.8"/><circle cx="18" cy="18" r="1.8" fill="#5ce1e6"/></svg>`,
+        shield: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" fill="#7dd3fc" opacity="0.2"/><circle cx="18" cy="18" r="10.5" fill="#141925" stroke="#7dd3fc" stroke-width="2.2"/><path d="M18 11l6 7-6 7-6-7 6-7Z" stroke="#7dd3fc" stroke-width="1.8" fill="#7dd3fc" fill-opacity="0.25"/></svg>`,
+        feather: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" fill="#a7f3d0" opacity="0.2"/><circle cx="18" cy="18" r="10.5" fill="#141925" stroke="#a7f3d0" stroke-width="2.2"/><path d="M18 10l2.2 5.8L26 18l-5.8 2.2L18 26l-2.2-5.8L10 18l5.8-2.2L18 10Z" fill="#a7f3d0"/></svg>`,
+        comet: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" fill="#fbbf24" opacity="0.22"/><circle cx="18" cy="18" r="10.5" fill="#141925" stroke="#fbbf24" stroke-width="2.2"/><path d="M20 10l-7 9h5l-2 7 7-9h-5l2-7Z" fill="#fbbf24"/></svg>`,
+        patrol: `<svg viewBox="0 0 36 36" fill="none"><ellipse cx="13" cy="29" rx="3.8" ry="2" fill="#3b242c"/><ellipse cx="23" cy="29" rx="3.8" ry="2" fill="#3b242c"/><path d="M11 13l-2.5-5 5 3.5M25 13l2.5-5-5 3.5" fill="#ffd18c"/><rect x="7" y="10" width="22" height="18" rx="8" fill="#d94f45"/><circle cx="14.5" cy="19" r="3" fill="#fff"/><circle cx="22.5" cy="19" r="3" fill="#fff"/><circle cx="15.4" cy="19" r="1.4" fill="#1e272e"/><circle cx="23.4" cy="19" r="1.4" fill="#1e272e"/></svg>`,
+        hopper: `<svg viewBox="0 0 36 36" fill="none"><rect x="7" y="12" width="22" height="17" rx="9" fill="#10b981"/><rect x="9" y="13" width="18" height="6" rx="4" fill="#34d399" opacity="0.55"/><circle cx="14" cy="20" r="2.8" fill="#fff"/><circle cx="22" cy="20" r="2.8" fill="#fff"/><circle cx="14.8" cy="20" r="1.3" fill="#064e3b"/><circle cx="22.8" cy="20" r="1.3" fill="#064e3b"/><path d="M18 6v4m0-4-2.5 2.5M18 6l2.5 2.5" stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+        wisp: `<svg viewBox="0 0 36 36" fill="none"><path d="M12 18L4 12l4 9M24 18l8-6-4 9" fill="#7c3aed"/><circle cx="18" cy="18" r="8" fill="#5b21b6"/><circle cx="15" cy="17.5" r="2" fill="#fde047"/><circle cx="21" cy="17.5" r="2" fill="#fde047"/></svg>`
+    };
+
+    const GUIDE_SECTIONS_DATA = [
+        {
+            id: 'skills',
+            tab: 'skills',
+            titleZh: '核心技能与模式',
+            titleEn: 'Core Skills & Modes',
+            noteZh: '随时掌控空中节奏',
+            noteEn: 'Master aerial flow',
+            items: [
+                { icon: 'jump', nameZh: '可变跳 · 二段跳 · 滑翔', nameEn: 'Variable Jump & Glide', tagZh: 'Space / W', tagEn: 'Space / W', descZh: '轻按短跳、长按高跳，空中可二段跳；拥有疾风羽翼或御风披风时，下落长按即可轻盈滑翔。', descEn: 'Tap for a hop, hold for height, tap mid-air to double-jump; hold while falling with Feather/Cloak to glide.' },
+                { icon: 'dash', nameZh: '星光冲刺', nameEn: 'Star-Dash', tagZh: 'Shift / K / X', tagEn: 'Shift / K / X', descZh: '无重力极速横冲并自带无敌，可直接撞碎怪物！落地、弹簧、踩怪或触碰充能星晶立刻刷新。', descEn: 'Zero-gravity burst with invulnerability that smashes enemies! Refreshes on ground, spring, stomp, or crystal.' },
+                { icon: 'rank', nameZh: '双模式 & S/A/B 评级', nameEn: 'Modes & S/A/B Rank', tagZh: '探索 / 疾风', tagEn: 'Voyage / Blitz', descZh: '疾风模式提速且得分 ×1.5；每关按星光、3 枚星核、无伤与用时评定 S/A/B 徽章。', descEn: 'Blitz grants faster pace & ×1.5 score; stages award S/A/B ranks for stars, 3 shards, no-hit, and speed.' }
+            ]
+        },
+        {
+            id: 'mechanics',
+            tab: 'skills',
+            titleZh: '场景机关与隐藏探索',
+            titleEn: 'Stage Mechanics & Secrets',
+            noteZh: '五大开局构型随机出现',
+            noteEn: 'Across 5 opening architectures',
+            items: [
+                { icon: 'spring', nameZh: '弹跳弹簧垫', nameEn: 'Spring Pad', tagZh: '高空跃升', tagEn: 'VAULT', descZh: '踩踏后直冲高空云台，并瞬间重置空中跳跃与星光冲刺。', descEn: 'Launches high to upper sky ledges and immediately resets air-jumps and Star-Dash.' },
+                { icon: 'crystal', nameZh: '充能星晶', nameEn: 'Dash Crystal', tagZh: '2.2s 重生', tagEn: 'REFILL', descZh: '悬停空中的青绿星晶，触碰立即刷新冲刺与二段跳，串联高难度空中连跳。', descEn: 'Floating cyan gem that instantly restores Star-Dash and air-jump mid-flight.' },
+                { icon: 'ring', nameZh: '星环加速圈', nameEn: 'Sky Star-Ring', tagZh: '+35 助推', tagEn: '+35 BOOST', descZh: '穿过悬浮星环会触发斜上方高速音爆助推，并重置全部空中技能。', descEn: 'Flying through launches you diagonally upward at high speed with full skill refresh.' },
+                { icon: 'portal', nameZh: '双生星门', nameEn: 'Twin Star-Portals', tagZh: '青入琥出', tagEn: 'WARP', descZh: '跃入青色入口星门，立即从琥珀出口星门保留动量飞跃而出，直达捷径或高空秘境。', descEn: 'Enter the cyan gate to warp out the amber gate with momentum preserved.' },
+                { icon: 'updraft', nameZh: '上升气流柱', nameEn: 'Wind Updraft', tagZh: '秘道风柱', tagEn: 'LIFT', descZh: '乘上旋转上升气流可直浮高空隐藏云台，寻找宝箱与星核。', descEn: 'Ride swirling vertical air currents up to secret sky terraces.' },
+                { icon: 'crumble', nameZh: '脆弱星石桥', nameEn: 'Crumble Bridge', tagZh: '0.7s 碎裂', tagEn: 'TIMED', descZh: '踩上后震颤发光并在 0.7 秒后碎裂，2.3 秒后重新凝聚，切忌久留。', descEn: 'Trembles for 0.7s on contact before shattering; reforms cleanly 2.3s later.' },
+                { icon: 'boost', nameZh: '加速星轨跑道', nameEn: 'Kinetic Boost Strip', tagZh: '1.5× 冲速', tagEn: 'SPEED', descZh: '流动金色箭头的星轨地面，奔跑自动提速至 1.5 倍，助你飞跃宽阔峡谷。', descEn: 'Animated chevron runway surging speed to 1.5× for thrilling long vaults.' },
+                { icon: 'chest', nameZh: '秘境宝箱 & 秘境星核', nameEn: 'Secret Chest & Shards', tagZh: '◆ 0/3', tagEn: '◆ 0/3', descZh: '隐藏在高空密道的宝箱必掉强力道具（+120）；集齐每关 3 枚紫红星核获 +250 探索大奖！', descEn: 'Hidden sky chests guarantee a power-up (+120); collect all 3 purple shards for a +250 clear bonus!' }
+            ]
+        },
+        {
+            id: 'items',
+            tab: 'items',
+            titleZh: '四大局内道具 & 三类怪物',
+            titleEn: 'Power-Ups & Enemy Archetypes',
+            noteZh: '宝箱与检查点均有掉落',
+            noteEn: 'Found at checkpoints & chests',
+            items: [
+                { icon: 'magnet', nameZh: '星磁光环', nameEn: 'Star Magnet', tagZh: '10 秒', tagEn: '10s', descZh: '开启大范围吸星磁场，沿途星光自动拐弯飞向身旁，轻松保连击。', descEn: 'Pulls nearby stars straight to you in smooth curves to keep combos alive.' },
+                { icon: 'shield', nameZh: '星穹护盾', nameEn: 'Aegis Shield', tagZh: '格挡 1 次', tagEn: '1 HIT', descZh: '周身环绕晶蓝护盾，完整格挡下一次来自尖刺或怪物的伤害。', descEn: 'Crystal barrier that absorbs the next hit from thorns or enemies.' },
+                { icon: 'feather', nameZh: '疾风羽翼', nameEn: 'Gale Feather', tagZh: '10 秒', tagEn: '10s', descZh: '临时获得额外一段空中跳跃，且下落时按住跳跃键可轻盈滑翔。', descEn: 'Grants an extra mid-air jump plus low-gravity glide while holding Jump.' },
+                { icon: 'comet', nameZh: '星陨极速', nameEn: 'Comet Surge', tagZh: '8.5s ×2', tagEn: '8.5s ×2', descZh: '移动大幅提速、所有得分翻倍，且触碰任何怪物直接撞碎！', descEn: 'Surges speed, doubles all score gains, and auto-smashes enemies on contact!' },
+                { icon: 'patrol', nameZh: '巡逻刺球怪', nameEn: 'Patrol Critter', tagZh: '踩头 / 冲刺', tagEn: 'STOMP / DASH', descZh: '在平台范围内往返巡逻；从上方踩踏或星光冲刺撞击即可击败并弹起。', descEn: 'Patrols its ledge; stomp from above or Star-Dash straight through it.' },
+                { icon: 'hopper', nameZh: '弹跳岩灵', nameEn: 'Hopper Slime', tagZh: '节奏纵跳', tagEn: 'HOPPER', descZh: '蓄力压扁后会周期性向上纵跳，看准落点间隙踩踏或冲刺穿破。', descEn: 'Telegraphs with a squash before hopping rhythmically — time your stomp or dash.' },
+                { icon: 'wisp', nameZh: '浮空星蝠', nameEn: 'Sky Wisp', tagZh: '空中跳板', tagEn: 'AERIAL', descZh: '悬停在峡谷上空波浪游弋；踩踏或冲刺击破可顺势借力跃上高台！', descEn: 'Hovers across sky gaps; stomp or dash it as an aerial stepping stone!' }
+            ]
+        }
+    ];
+
+    const WEATHER_GUIDE_DESC = {
+        clear: { zh: '标准物理与清透视野，适合稳健冲高分。', en: 'Crisp baseline physics and clean sightlines.' },
+        tailwind: { zh: '顺风加速 +11%，空中飘过金色风纹。', en: '+11% movement speed with sweeping golden breeze.' },
+        meteor: { zh: '夜空定时降落可接取的 +45 黄金流星！', en: 'Collectible +45 golden starfall orbs descend from the sky!' },
+        lunar: { zh: '0.86× 轻盈低重力，跳跃弧线更高更飘逸。', en: '0.86× dreamy low gravity for soaring jump arcs.' },
+        vault: { zh: '额外刷新局内道具与丰厚星群，探索收益大增。', en: 'Extra power-up orbs and lush treasure clusters.' }
+    };
+
+    function renderFieldGuide() {
+        if (!guideTabsEl || !guideBodyEl) return;
+        const lang = getLang();
+
+        const tabs = [
+            { id: 'all', labelZh: '全部图鉴', labelEn: 'All' },
+            { id: 'skills', labelZh: '技能与机关', labelEn: 'Skills & Mechanics' },
+            { id: 'items', labelZh: '道具与怪物', labelEn: 'Items & Enemies' },
+            { id: 'relics', labelZh: '8 种赐福与天象', labelEn: 'Relics & Weather' }
+        ];
+
+        guideTabsEl.textContent = '';
+        tabs.forEach(tab => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `guide-tab-btn${activeGuideTab === tab.id ? ' active' : ''}`;
+            btn.setAttribute('role', 'tab');
+            btn.setAttribute('aria-selected', String(activeGuideTab === tab.id));
+            btn.textContent = lang === 'zh' ? tab.labelZh : tab.labelEn;
+            btn.addEventListener('click', () => {
+                activeGuideTab = tab.id;
+                renderFieldGuide();
+            });
+            guideTabsEl.appendChild(btn);
+        });
+
+        guideBodyEl.textContent = '';
+
+        // Render Skills, Mechanics, Items & Enemies sections
+        GUIDE_SECTIONS_DATA.forEach(sec => {
+            if (activeGuideTab !== 'all' && activeGuideTab !== sec.tab) return;
+            const wrap = document.createElement('div');
+            wrap.className = 'guide-section';
+            wrap.innerHTML = `
+                <div class="guide-section-head">
+                    <span class="guide-section-title">${lang === 'zh' ? sec.titleZh : sec.titleEn}</span>
+                    <span class="guide-section-note">${lang === 'zh' ? sec.noteZh : sec.noteEn}</span>
+                </div>
+                <div class="guide-cards-grid">
+                    ${sec.items.map(it => `
+                        <div class="guide-item-card">
+                            <div class="guide-item-swatch" aria-hidden="true">${GUIDE_ICONS[it.icon] || ''}</div>
+                            <div class="guide-item-text">
+                                <div class="guide-item-head">
+                                    <span class="guide-item-name">${lang === 'zh' ? it.nameZh : it.nameEn}</span>
+                                    <span class="guide-item-tag">${lang === 'zh' ? it.tagZh : it.tagEn}</span>
+                                </div>
+                                <div class="guide-item-desc">${lang === 'zh' ? it.descZh : it.descEn}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            guideBodyEl.appendChild(wrap);
+        });
+
+        // Render 8 Permanent Star Relics + 5 Stage Weathers (live-linked to Codex discovery state!)
+        if (activeGuideTab === 'all' || activeGuideTab === 'relics') {
+            const relicWrap = document.createElement('div');
+            relicWrap.className = 'guide-section';
+            relicWrap.innerHTML = `
+                <div class="guide-section-head">
+                    <span class="guide-section-title">${lang === 'zh' ? '8 种星辉赐福（过关三选一 · 本局永久叠加）' : '8 Star Relics (Draft 1 Per Stage · Stacks All Run)'}</span>
+                    <span class="guide-section-note">${lang === 'zh' ? `已收录 ${discoveredRelics.size}/${RELIC_POOL.length}` : `Discovered ${discoveredRelics.size}/${RELIC_POOL.length}`}</span>
+                </div>
+                <div class="guide-cards-grid">
+                    ${RELIC_POOL.map(r => {
+                        const found = discoveredRelics.has(r.id);
+                        return `
+                            <div class="guide-item-card${found ? ' is-discovered' : ''}">
+                                <div class="guide-item-swatch" aria-hidden="true"><span class="guide-relic-glyph">${r.icon}</span></div>
+                                <div class="guide-item-text">
+                                    <div class="guide-item-head">
+                                        <span class="guide-item-name">${lang === 'zh' ? r.nameZh : r.nameEn}</span>
+                                        <span class="guide-item-tag${found ? ' is-gold' : ''}">${found ? (lang === 'zh' ? '✓ 已收录' : '✓ Found') : (lang === 'zh' ? r.tagZh : r.tagEn)}</span>
+                                    </div>
+                                    <div class="guide-item-desc">${lang === 'zh' ? r.descZh : r.descEn}</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            guideBodyEl.appendChild(relicWrap);
+
+            const weatherWrap = document.createElement('div');
+            weatherWrap.className = 'guide-section';
+            weatherWrap.innerHTML = `
+                <div class="guide-section-head">
+                    <span class="guide-section-title">${lang === 'zh' ? '5 大随机天象奇遇' : '5 Dynamic Stage Weathers'}</span>
+                    <span class="guide-section-note">${lang === 'zh' ? '每关随机触发' : 'Rolled each stage'}</span>
+                </div>
+                <div class="guide-weather-row">
+                    ${WEATHERS.map(w => `
+                        <div class="guide-weather-pill">
+                            <strong>☄ ${lang === 'zh' ? w.nameZh : w.nameEn}</strong>
+                            <span>${lang === 'zh' ? WEATHER_GUIDE_DESC[w.id].zh : WEATHER_GUIDE_DESC[w.id].en}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            guideBodyEl.appendChild(weatherWrap);
+        }
+    }
+
     function updateHud(force) {
         const gotStars = level ? level.stars.filter(s => s.got).length : 0;
         const totalStars = level ? level.stars.length : 0;
@@ -1303,6 +1496,7 @@
         runRelics[relic.id] = (runRelics[relic.id] || 0) + 1;
         discoveredRelics.add(relic.id);
         saveCodex(discoveredRelics);
+        renderFieldGuide();
 
         if (relic.id === 'vitalHeart') {
             maxLives = Math.min(6, maxLives + 1);
@@ -2885,9 +3079,20 @@
     bindHoldButton(touchJumpBtn, triggerJumpPress, triggerJumpRelease);
     bindHoldButton(touchDashBtn, triggerDashPress, () => {});
 
-    document.addEventListener('languageChanged', () => { updateHud(true); updateButtons(); updateStatus(); draw(); });
+    if (guideDrawerEl) {
+        guideDrawerEl.addEventListener('toggle', () => {
+            if (guideDrawerEl.open && running && !paused && !finished && !levelClear && !choosingRelic) {
+                paused = true;
+                updateButtons();
+                updateStatus();
+            }
+        });
+    }
+
+    document.addEventListener('languageChanged', () => { updateHud(true); updateButtons(); updateStatus(); renderFieldGuide(); draw(); });
 
     initAmbientMotes();
+    renderFieldGuide();
     newGame(false);
     requestAnimationFrame(frame);
 })(typeof window !== 'undefined' ? window : globalThis);

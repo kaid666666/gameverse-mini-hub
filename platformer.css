@@ -404,6 +404,299 @@ body.dark-theme .platformer-shard-chip {
     white-space: nowrap;
 }
 
+/* Illustrated Collapsible Field Guide Drawer */
+.platformer-guide-drawer {
+    margin-top: 0.75rem;
+    border-radius: 12px;
+    border: 1px solid var(--surface-border-strong);
+    background: var(--light-card-bg);
+    overflow: hidden;
+    transition: box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+
+.platformer-guide-drawer[open] {
+    box-shadow: var(--shadow-strong);
+}
+
+.guide-drawer-summary {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    padding: 0.72rem 1rem;
+    cursor: pointer;
+    user-select: none;
+    background: var(--light-surface-subtle);
+    transition: background-color var(--transition-fast);
+}
+
+.guide-drawer-summary::-webkit-details-marker {
+    display: none;
+}
+
+.guide-drawer-summary:hover {
+    background: rgba(19, 21, 25, 0.06);
+}
+
+body.dark-theme .guide-drawer-summary:hover {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.guide-summary-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.guide-summary-badge {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    display: grid;
+    place-items: center;
+    background: #131519;
+    color: #f6c95e;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}
+
+body.dark-theme .guide-summary-badge {
+    background: rgba(246, 201, 94, 0.16);
+    border: 1px solid rgba(246, 201, 94, 0.32);
+}
+
+.guide-summary-title {
+    font-size: 0.9rem;
+    font-weight: 750;
+    color: var(--light-text);
+}
+
+.guide-summary-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+}
+
+.guide-summary-meta {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--grey-color);
+}
+
+.guide-summary-chevron {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--light-card-bg);
+    border: 1px solid var(--surface-border);
+    color: var(--light-text);
+    font-size: 0.85rem;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.platformer-guide-drawer[open] .guide-summary-chevron {
+    transform: rotate(180deg);
+}
+
+.guide-drawer-content {
+    padding: 0.95rem 1.05rem 1.1rem;
+    border-top: 1px solid var(--surface-border);
+}
+
+.guide-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.42rem;
+    margin-bottom: 0.95rem;
+}
+
+.guide-tab-btn {
+    border: 1px solid var(--surface-border-strong);
+    background: var(--light-surface-subtle);
+    color: var(--grey-color);
+    font-family: var(--font-sans);
+    font-size: 0.79rem;
+    font-weight: 700;
+    padding: 0.34rem 0.76rem;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.guide-tab-btn:hover {
+    color: var(--light-text);
+    border-color: var(--light-text);
+}
+
+.guide-tab-btn.active {
+    background: #131519;
+    border-color: #131519;
+    color: #faf8f3;
+}
+
+body.dark-theme .guide-tab-btn.active {
+    background: #f2eee6;
+    border-color: #f2eee6;
+    color: #131519;
+}
+
+.guide-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 1.15rem;
+}
+
+.guide-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+    padding-bottom: 0.35rem;
+    border-bottom: 1px dashed var(--surface-border-strong);
+}
+
+.guide-section-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    color: var(--light-text);
+    letter-spacing: 0.02em;
+}
+
+.guide-section-note {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--grey-color);
+}
+
+.guide-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+    gap: 0.62rem;
+}
+
+.guide-item-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.72rem;
+    padding: 0.65rem 0.72rem;
+    border-radius: 10px;
+    border: 1px solid var(--surface-border);
+    background: var(--light-surface-subtle);
+    transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.guide-item-card:hover {
+    border-color: var(--surface-border-strong);
+    transform: translateY(-1px);
+}
+
+.guide-item-card.is-discovered {
+    border-color: rgba(214, 152, 34, 0.55);
+}
+
+.guide-item-swatch {
+    width: 46px;
+    height: 46px;
+    flex-shrink: 0;
+    border-radius: 9px;
+    background: linear-gradient(155deg, #1b2436, #111622);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    display: grid;
+    place-items: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.guide-item-swatch svg {
+    width: 36px;
+    height: 36px;
+    display: block;
+}
+
+.guide-relic-glyph {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #ffd970;
+    text-shadow: 0 0 12px rgba(255, 217, 112, 0.45);
+}
+
+.guide-item-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+}
+
+.guide-item-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+}
+
+.guide-item-name {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--light-text);
+}
+
+.guide-item-tag {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 700;
+    padding: 0.08rem 0.36rem;
+    border-radius: 4px;
+    background: rgba(214, 66, 34, 0.12);
+    color: var(--primary-color);
+}
+
+.guide-item-tag.is-gold {
+    background: rgba(176, 125, 36, 0.16);
+    color: #9c6a17;
+}
+
+body.dark-theme .guide-item-tag.is-gold {
+    color: #f6d378;
+}
+
+.guide-item-desc {
+    font-size: 0.77rem;
+    line-height: 1.48;
+    color: var(--grey-color);
+}
+
+.guide-weather-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 0.55rem;
+}
+
+.guide-weather-pill {
+    padding: 0.52rem 0.68rem;
+    border-radius: 9px;
+    background: var(--light-surface-subtle);
+    border: 1px solid var(--surface-border);
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+}
+
+.guide-weather-pill strong {
+    font-size: 0.82rem;
+    color: var(--light-text);
+}
+
+.guide-weather-pill span {
+    font-size: 0.74rem;
+    color: var(--grey-color);
+    line-height: 1.42;
+}
+
 .platformer-touch-controls {
     display: none;
     align-items: center;
