@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gameverse-v32';
+const CACHE_NAME = 'gameverse-v33';
 
 const PRECACHE_URLS = [
     './',
