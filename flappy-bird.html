@@ -3,16 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="在 GameVerse 在线游玩飞鸟游戏，点击、触摸或按空格控制飞行并挑战最高分。">
-    <meta name="theme-color" content="#6c5ce7">
-    <meta property="og:title" content="Play Flappy Bird on GameVerse">
-    <meta property="og:description" content="A responsive browser arcade game with touch controls and saved best score.">
+    <meta name="description" content="GameVerse 电影级剪影街机《翼影穿行》：四幕动态天象渐变、曜石石柱、擦边闪避连击、流光星环护盾与双模式高分冲刺。">
+    <meta name="theme-color" content="#131519">
+    <meta property="og:title" content="Play Flappy Flight on GameVerse">
+    <meta property="og:description" content="Cinematic twilight silhouette arcade with 4-act celestial skies, near-miss graze combos, sky rings, and wind shield.">
     <meta property="og:image" content="https://kaid666666.github.io/gameverse-mini-hub/assets/gameverse-preview.webp">
     <link rel="canonical" href="https://kaid666666.github.io/gameverse-mini-hub/flappy-bird.html">
-    <title>GameVerse - Flappy Bird</title>
+    <title>GameVerse - Flappy Flight</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=13">
     <link rel="stylesheet" href="game-page.css">
+    <link rel="stylesheet" href="flappy.css">
     <link rel="stylesheet" href="vendor/fontawesome/css/icons.min.css">
     <script>
         (function() {
@@ -50,36 +51,115 @@
     </header>
 
     <main class="game-page-main">
-        <div class="game-shell">
-            <h1 data-key="flappyBirdTitle">Flappy Bird</h1>
-            <p class="game-subtitle" data-key="flappyBirdSubtitle">Tap or press Space to flap.</p>
-
-            <div class="game-toolbar">
-                <div class="game-controls">
-                    <button type="button" class="btn" id="flappy-start" data-key="start">Start</button>
-                    <button type="button" class="btn" id="flappy-new" data-key="newGame">New Game</button>
+        <div class="game-shell flappy-shell">
+            <div class="flappy-header">
+                <div>
+                    <h1 data-key="flappyBirdTitle">Flappy Flight</h1>
+                    <p class="game-subtitle" data-key="flappyBirdSubtitle">Glide through twilight monoliths — chain near-miss grazes and sky rings through four shifting skies.</p>
                 </div>
-                <div id="flappy-status" class="game-status" aria-live="polite"></div>
+                <div id="flappy-status" class="game-status flappy-status-pill" role="status" aria-live="polite"></div>
             </div>
 
-            <div class="game-grid two-col">
-                <div class="game-panel">
-                    <div class="snake-wrap">
-                        <canvas id="flappy-canvas" class="snake-canvas" width="480" height="640" aria-label="Flappy Bird canvas" data-key-aria-label="flappyCanvasLabel"></canvas>
-                        <div class="snake-hud">
-                            <div id="flappy-score"></div>
-                            <div id="flappy-best"></div>
+            <div class="game-toolbar flappy-toolbar">
+                <div class="game-controls">
+                    <div class="flappy-mode-switch" role="group" aria-label="Flight mode" data-key-aria-label="flappyModeLabel">
+                        <button type="button" class="flappy-mode-btn active" id="flappy-mode-zenith" data-mode="zenith" data-key="flappyModeZenith" aria-pressed="true">Zenith</button>
+                        <button type="button" class="flappy-mode-btn is-gale" id="flappy-mode-gale" data-mode="gale" data-key="flappyModeGale" aria-pressed="false">Gale ×1.5</button>
+                    </div>
+                    <button type="button" class="btn primary-btn" id="flappy-start" data-key="start">Start</button>
+                    <button type="button" class="btn" id="flappy-new" data-key="newGame">New Game</button>
+                    <button type="button" class="btn gv-poster-trigger" id="flappy-poster">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h5"/><rect x="13.5" y="13.5" width="3.5" height="3.5" rx="0.6" fill="currentColor" stroke="none"/></svg>
+                        <span data-key="posterBtn">Record Card</span>
+                    </button>
+                </div>
+                <div class="flappy-meta-pills">
+                    <span class="flappy-chip flappy-act-chip" id="flappy-act"></span>
+                    <span class="flappy-chip" id="flappy-gates"></span>
+                    <span class="flappy-chip flappy-graze-chip" id="flappy-graze"></span>
+                    <span class="flappy-chip flappy-shield-chip" id="flappy-shield"></span>
+                    <span class="flappy-chip" id="flappy-score"></span>
+                    <span class="flappy-chip" id="flappy-best"></span>
+                </div>
+            </div>
+
+            <div class="flappy-board-wrap">
+                <canvas
+                    id="flappy-canvas"
+                    width="960"
+                    height="540"
+                    aria-label="Flappy Flight game canvas"
+                    data-key-aria-label="flappyCanvasLabel"
+                ></canvas>
+
+                <!-- Studio Glass Game-Over Settlement Overlay -->
+                <div id="flappy-over-overlay" class="flappy-over-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+                    <div class="flappy-over-card">
+                        <div class="flappy-over-kicker" id="flappy-over-kicker">FLIGHT COMPLETE</div>
+                        <h2 id="flappy-over-title"></h2>
+                        <p class="flappy-over-sub" id="flappy-over-sub"></p>
+                        <div class="flappy-over-stats">
+                            <div class="flappy-over-stat">
+                                <span data-key="flappyStatScore">Score</span>
+                                <strong id="flappy-over-score">0</strong>
+                            </div>
+                            <div class="flappy-over-stat">
+                                <span data-key="flappyStatGates">Monoliths</span>
+                                <strong id="flappy-over-gates">0</strong>
+                            </div>
+                            <div class="flappy-over-stat">
+                                <span data-key="flappyStatGraze">Near-Miss</span>
+                                <strong id="flappy-over-graze">0</strong>
+                            </div>
+                        </div>
+                        <div class="flappy-over-actions">
+                            <button type="button" class="btn primary-btn" id="flappy-over-retry" data-key="flappyRetry">Fly Again</button>
+                            <button type="button" class="btn gv-poster-trigger" id="flappy-over-poster">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M8 8h8M8 12h5"/><rect x="13.5" y="13.5" width="3.5" height="3.5" rx="0.6" fill="currentColor" stroke="none"/></svg>
+                                <span data-key="posterBtn">Record Card</span>
+                            </button>
                         </div>
                     </div>
                 </div>
-                <div class="game-panel">
-                    <div class="howto-title" data-key="howToPlay">How to Play:</div>
-                    <ul class="howto">
-                        <li data-key="flappyHow1">Tap / Click / Space to flap upward.</li>
-                        <li data-key="flappyHow2">Start with wider, slower pipes. Every 5 points raises the challenge.</li>
-                        <li data-key="flappyHow3">Press P to pause. After game over, press Enter for a new round.</li>
-                    </ul>
-                    <p class="game-subtitle" data-key="flappyBirdHint">Controls: Space/Click/Tap to flap. P to pause. Enter starts a new round.</p>
+            </div>
+
+            <!-- Compact 4-Card Illustrated Flight Mechanics Strip -->
+            <div class="flappy-legend-grid">
+                <div class="flappy-legend-item">
+                    <span class="flappy-legend-icon" aria-hidden="true">
+                        <svg viewBox="0 0 36 36" fill="none"><path d="M7 22c7-4 14-6 23-3-3 2-7 3-11 3-5 0-9-1-12 0z" fill="#fff7e6"/><path d="M18 17C14 8 8 6 4 9c3 4 7 8 12 10z" fill="#fde68a"/><path d="M5 17l-2 2 5 2" stroke="#eb5a38" stroke-width="2" stroke-linecap="round"/></svg>
+                    </span>
+                    <div class="flappy-legend-copy">
+                        <strong data-key="flappyLeg1Title">Wingbeat &amp; Glide</strong>
+                        <span data-key="flappyLeg1Desc">Space / W / Click / Gamepad A to flap. Tight core hitbox forgives wingtip grazes.</span>
+                    </div>
+                </div>
+                <div class="flappy-legend-item">
+                    <span class="flappy-legend-icon" aria-hidden="true">
+                        <svg viewBox="0 0 36 36" fill="none"><rect x="14" y="3" width="8" height="10" rx="2" fill="#2d3752"/><rect x="12" y="11" width="12" height="3" rx="1.5" fill="#f6c95e"/><path d="M7 22h22" stroke="#67e8f9" stroke-width="2" stroke-dasharray="3 3"/><circle cx="18" cy="22" r="3.5" fill="#fde047"/></svg>
+                    </span>
+                    <div class="flappy-legend-copy">
+                        <strong data-key="flappyLeg2Title">Near-Miss Graze +2</strong>
+                        <span data-key="flappyLeg2Desc">Skim close to a monolith’s golden cornice to trigger hit-stop sparks and combo bonus!</span>
+                    </div>
+                </div>
+                <div class="flappy-legend-item">
+                    <span class="flappy-legend-icon" aria-hidden="true">
+                        <svg viewBox="0 0 36 36" fill="none"><g transform="rotate(-14 18 18)"><ellipse cx="18" cy="18" rx="7" ry="12" stroke="#67e8f9" stroke-width="3"/><ellipse cx="18" cy="18" rx="4" ry="8" stroke="#fde047" stroke-width="1.5"/></g></svg>
+                    </span>
+                    <div class="flappy-legend-copy">
+                        <strong data-key="flappyLeg3Title">Sky Rings &amp; Wind Shield</strong>
+                        <span data-key="flappyLeg3Desc">Thread glowing rings for +3 pts. Collect 3 rings to forge a 1-hit Wind Aegis barrier!</span>
+                    </div>
+                </div>
+                <div class="flappy-legend-item">
+                    <span class="flappy-legend-icon" aria-hidden="true">
+                        <svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="11" fill="#312e81"/><path d="M22 10a9 9 0 1 0 4 14 7.5 7.5 0 0 1-4-14Z" fill="#fde68a"/><circle cx="12" cy="12" r="1.4" fill="#fff"/><circle cx="25" cy="14" r="1.1" fill="#67e8f9"/></svg>
+                    </span>
+                    <div class="flappy-legend-copy">
+                        <strong data-key="flappyLeg4Title">4-Act Shifting Skies</strong>
+                        <span data-key="flappyLeg4Desc">Fly seamlessly from Dawn Mist through Amber Dusk and Aurora Night to Crimson Moon.</span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -87,12 +167,12 @@
 
     <footer>
         <div class="footer-bottom">
-            <p>&copy; 2025 GameVerse. All Rights Reserved.</p>
+            <p>&copy; 2026 GameVerse. <span data-key="allRightsReserved">All Rights Reserved</span></p>
         </div>
     </footer>
 
-    <script src="translations.js?v=15" charset="UTF-8"></script>
+    <script src="translations.js" charset="UTF-8"></script>
     <script src="script.js" charset="UTF-8"></script>
-    <script src="flappy-bird.js?v=15" charset="UTF-8"></script>
+    <script src="flappy-bird.js?v=16" charset="UTF-8"></script>
 </body>
 </html>

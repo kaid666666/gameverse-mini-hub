@@ -239,128 +239,186 @@
     color: #3cc7a6;
 }
 
-/* --- 04. Flappy Twilight Silhouette Preview --- */
+/* --- 04. Flappy Flight — Twilight Obelisk & Winged Spirit Diorama --- */
 .flappy-preview {
-    background: linear-gradient(180deg, #1b2842 0%, #395075 56%, #d99b66 84%, #2a473c 84%, #1e332c 100%);
+    background: linear-gradient(180deg, #10182b 0%, #243354 36%, #6e3f58 64%, #d9825b 84%, #f4c686 100%);
     padding: 0;
 }
 
-.bird {
-    width: 34px;
-    height: 26px;
+.flappy-mini-stars {
     position: absolute;
-    left: 26%;
-    top: 42%;
-    z-index: 10;
-    animation: flyUpDown 1.6s infinite ease-in-out;
-}
-
-.bird::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, #ffe28a, #e5a336);
-    border-radius: 52% 60% 50% 42%;
-    box-shadow: 0 4px 10px rgba(10, 16, 28, 0.35);
-}
-
-.bird::after {
-    content: '';
-    position: absolute;
-    width: 5px;
-    height: 5px;
-    background: #141820;
-    border-radius: 50%;
-    top: 7px;
-    left: 22px;
-    box-shadow: 0 0 0 2px #faf8f3;
-}
-
-.bird-beak {
-    position: absolute;
-    width: 11px;
-    height: 7px;
-    background: #eb5a38;
-    right: -4px;
-    top: 11px;
-    border-radius: 2px 5px 5px 2px;
-}
-
-.bird-wing {
-    position: absolute;
-    width: 16px;
-    height: 12px;
-    background: #d18c24;
-    border-radius: 50% 50% 35% 35%;
-    top: 8px;
-    left: 6px;
-    transform-origin: top left;
-    animation: flapWings 0.32s infinite alternate ease-in-out;
-}
-
-.bird-tail { display: none; }
-
-@keyframes flyUpDown {
-    0%, 100% { transform: translateY(-7px) rotate(-6deg); }
-    50% { transform: translateY(7px) rotate(6deg); }
-}
-
-@keyframes flapWings {
-    from { transform: rotate(-24deg); }
-    to { transform: rotate(12deg); }
-}
-
-.pipe {
-    position: absolute;
-    width: 42px;
-    background: linear-gradient(90deg, #1b5e4c, #2f8f74 40%, #134438);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    z-index: 5;
-}
-
-.pipe-top {
-    top: 0;
-    height: 30%;
-    border-radius: 0 0 4px 4px;
-}
-
-.pipe-top::after {
-    content: '';
-    position: absolute;
-    bottom: -6px;
-    left: -5px;
-    width: calc(100% + 10px);
-    height: 12px;
-    background: #23755f;
-    border-radius: 3px;
-}
-
-.pipe-bottom {
-    bottom: 16%;
-    height: 28%;
-    border-radius: 4px 4px 0 0;
-}
-
-.pipe-bottom::before {
-    content: '';
-    position: absolute;
-    top: -6px;
-    left: -5px;
-    width: calc(100% + 10px);
-    height: 12px;
-    background: #23755f;
-    border-radius: 3px;
-}
-
-.cloud {
-    position: absolute;
-    background: rgba(255, 240, 220, 0.18);
-    border-radius: 99px;
+    inset: 0 0 48% 0;
+    background-image:
+        radial-gradient(circle at 14% 24%, rgba(255, 248, 224, 0.85) 1px, transparent 1.5px),
+        radial-gradient(circle at 31% 14%, rgba(255, 248, 224, 0.65) 1px, transparent 1.5px),
+        radial-gradient(circle at 46% 32%, rgba(255, 248, 224, 0.72) 1.2px, transparent 1.7px),
+        radial-gradient(circle at 68% 18%, rgba(255, 248, 224, 0.8) 1px, transparent 1.5px),
+        radial-gradient(circle at 86% 28%, rgba(255, 248, 224, 0.6) 1px, transparent 1.5px);
+    pointer-events: none;
     z-index: 1;
 }
 
-.cloud-1 { width: 64px; height: 14px; top: 18%; left: 16%; }
-.cloud-2 { width: 48px; height: 11px; top: 30%; right: 16%; }
+.flappy-mini-sun {
+    position: absolute;
+    right: 22%;
+    bottom: 24%;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff8dc 0%, #ffd588 55%, rgba(255, 194, 114, 0) 76%);
+    box-shadow: 0 0 36px 14px rgba(247, 174, 102, 0.34);
+    z-index: 1;
+}
+
+.flappy-mini-ridge {
+    position: absolute;
+    left: -8%;
+    right: -8%;
+    bottom: 0;
+    pointer-events: none;
+}
+
+.flappy-mini-ridge.ridge-far {
+    height: 40%;
+    background: linear-gradient(180deg, rgba(35, 32, 54, 0.72), rgba(22, 22, 38, 0.92));
+    clip-path: polygon(0 100%, 0 64%, 18% 36%, 36% 58%, 56% 24%, 76% 52%, 92% 30%, 100% 48%, 100% 100%);
+    z-index: 2;
+}
+
+.flappy-mini-ridge.ridge-near {
+    height: 24%;
+    background: linear-gradient(180deg, #161824, #0d1018);
+    clip-path: polygon(0 100%, 0 46%, 24% 26%, 48% 58%, 72% 20%, 100% 44%, 100% 100%);
+    z-index: 3;
+}
+
+.flappy-obelisk {
+    position: absolute;
+    width: 24px;
+    background: linear-gradient(90deg, #1b2234 0%, #2d3752 38%, #101420 100%);
+    border-left: 1px solid rgba(255, 224, 160, 0.24);
+    border-right: 1px solid rgba(0, 0, 0, 0.5);
+    box-shadow: 0 8px 18px rgba(8, 10, 18, 0.45);
+    z-index: 5;
+}
+
+.flappy-obelisk::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 3px;
+    top: 10px;
+    bottom: 10px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(253, 224, 71, 0.06), rgba(253, 224, 71, 0.45), rgba(253, 224, 71, 0.06));
+}
+
+.flappy-obelisk::after {
+    content: '';
+    position: absolute;
+    left: -4px;
+    width: calc(100% + 8px);
+    height: 6px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, #c2410c, #f6c95e 45%, #7c2d12);
+    box-shadow: 0 0 12px rgba(246, 201, 94, 0.42);
+}
+
+.flappy-obelisk.ob-top {
+    top: 0;
+    border-radius: 0 0 3px 3px;
+}
+.flappy-obelisk.ob-top::after { bottom: -1px; }
+
+.flappy-obelisk.ob-bot {
+    bottom: 0;
+    border-radius: 3px 3px 0 0;
+}
+.flappy-obelisk.ob-bot::after { top: -1px; }
+
+.flappy-obelisk.ob-a.ob-top { left: 53%; height: 28%; }
+.flappy-obelisk.ob-a.ob-bot { left: 53%; height: 31%; }
+.flappy-obelisk.ob-b.ob-top { left: 81%; height: 19%; }
+.flappy-obelisk.ob-b.ob-bot { left: 81%; height: 42%; }
+
+.flappy-mini-ring {
+    position: absolute;
+    left: calc(53% + 3px);
+    top: 41%;
+    width: 18px;
+    height: 30px;
+    border-radius: 50%;
+    border: 2px solid #67e8f9;
+    box-shadow: 0 0 12px rgba(103, 232, 249, 0.65), inset 0 0 6px rgba(253, 224, 71, 0.55);
+    transform: rotate(-12deg);
+    animation: flappyRingPulse 2.2s ease-in-out infinite;
+    z-index: 6;
+}
+
+@keyframes flappyRingPulse {
+    0%, 100% { transform: rotate(-12deg) scale(1); opacity: 0.92; }
+    50% { transform: rotate(-12deg) scale(1.08); opacity: 1; }
+}
+
+.flappy-spirit {
+    position: absolute;
+    left: 20%;
+    top: 42%;
+    width: 54px;
+    height: 34px;
+    z-index: 8;
+    animation: flappySpiritGlide 1.9s ease-in-out infinite;
+    filter: drop-shadow(0 6px 10px rgba(12, 14, 24, 0.5));
+}
+
+.flappy-spirit-ribbon {
+    position: absolute;
+    right: 36px;
+    top: 15px;
+    width: 48px;
+    height: 6px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, rgba(235, 90, 56, 0), rgba(235, 90, 56, 0.78) 55%, rgba(253, 224, 71, 0.95));
+    transform-origin: right center;
+    animation: flappyRibbonWave 1.1s ease-in-out infinite;
+}
+
+.flappy-spirit-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+.flappy-spirit .spirit-wing-front {
+    transform-origin: 26px 17px;
+    animation: flappyWingBeat 0.42s ease-in-out infinite alternate;
+}
+
+.flappy-spirit .spirit-wing-back {
+    transform-origin: 24px 17px;
+    animation: flappyWingBeatBack 0.42s ease-in-out infinite alternate;
+}
+
+@keyframes flappySpiritGlide {
+    0%, 100% { transform: translateY(-7px) rotate(-8deg); }
+    50% { transform: translateY(7px) rotate(6deg); }
+}
+
+@keyframes flappyWingBeat {
+    from { transform: rotate(-22deg) scaleY(1); }
+    to { transform: rotate(28deg) scaleY(0.75); }
+}
+
+@keyframes flappyWingBeatBack {
+    from { transform: rotate(-12deg) scaleY(0.95); }
+    to { transform: rotate(20deg) scaleY(0.7); }
+}
+
+@keyframes flappyRibbonWave {
+    0%, 100% { transform: rotate(4deg) scaleX(0.92); }
+    50% { transform: rotate(-5deg) scaleX(1.08); }
+}
 
 /* --- 05. 2048 Refined Matrix Preview --- */
 .game-2048-preview {
@@ -461,8 +519,11 @@
     .snake-segment,
     .snake-head,
     .snake-food,
-    .bird,
-    .bird-wing {
+    .flappy-spirit,
+    .flappy-spirit-ribbon,
+    .flappy-mini-ring,
+    .flappy-spirit .spirit-wing-front,
+    .flappy-spirit .spirit-wing-back {
         animation-play-state: paused;
     }
 }
