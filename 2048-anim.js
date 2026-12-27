@@ -392,6 +392,7 @@
     const overlayTitleEl = document.getElementById('g2048-overlay-title');
     const overlayBodyEl = document.getElementById('g2048-overlay-body');
     const keepBtn = document.getElementById('g2048-keep');
+    const posterBtn = document.getElementById('g2048-poster');
     const overlayUndoBtn = document.getElementById('g2048-overlay-undo');
     const restartBtn = document.getElementById('g2048-restart');
 
@@ -882,6 +883,17 @@
         score += res.gained;
         if (score > readBest()) writeBest(score);
 
+        let maxMerged = 0;
+        if (res.mergeIds && res.mergeIds.length) {
+            for (const id of res.mergeIds) {
+                const tl = tiles.get(id);
+                if (tl && tl.value > maxMerged) maxMerged = tl.value;
+            }
+        }
+        if (window.GameVerse && window.GameVerse.audio) {
+            window.GameVerse.audio.playTile(maxMerged || 2);
+        }
+
         render({
             animate: true,
             spawnIds: res.spawnIds,
@@ -904,6 +916,16 @@
         }
 
         if (won && !allowContinueAfterWin) {
+            try {
+                const prevWins = Number(localStorage.getItem('g2048Wins') || '0');
+                localStorage.setItem('g2048Wins', String((Number.isFinite(prevWins) ? prevWins : 0) + 1));
+                const prevBestMoves = Number(localStorage.getItem('g2048BestWinMoves') || '0');
+                if (!prevBestMoves || moves < prevBestMoves) {
+                    localStorage.setItem('g2048BestWinMoves', String(moves));
+                }
+                document.dispatchEvent(new CustomEvent('gameverseStatsUpdated'));
+            } catch (_) {}
+            if (window.GameVerse && window.GameVerse.audio) window.GameVerse.audio.playVictory();
             showOverlay('win');
         } else if (!canMoveValues(gridValues())) {
             showOverlay('lose');
@@ -980,6 +1002,41 @@
     undoBtn.addEventListener('click', undo);
     hintBtn.addEventListener('click', showHint);
     restartBtn.addEventListener('click', startNewGame);
+    if (posterBtn) {
+        posterBtn.addEventListener('click', () => {
+            if (!window.GameVerse || !window.GameVerse.poster) return;
+            const lang = getLang();
+            let maxTile = 0;
+            for (const tile of tiles.values()) {
+                if (tile.value > maxTile) maxTile = tile.value;
+            }
+            const modeLabel = mode === 'swift'
+                ? (lang === 'zh' ? '极速畅玩' : 'Swift Mode')
+                : (lang === 'zh' ? '经典原版' : 'Classic Mode');
+            window.GameVerse.poster.open({
+                slug: '2048-matrix',
+                kicker: `${lang === 'zh' ? '2048 矩阵' : '2048 MATRIX'} · ${modeLabel}`,
+                title: won
+                    ? (lang === 'zh' ? '2048 合成达成' : '2048 Cleared')
+                    : (lang === 'zh' ? '矩阵推演实录' : 'Matrix Session'),
+                subtitle: won
+                    ? (lang === 'zh' ? `仅用 ${moves} 步达成 2048 里程碑` : `Reached 2048 in ${moves} moves`)
+                    : (lang === 'zh' ? `本局止步 ${maxTile} · 继续挑战更高合成` : `Reached ${maxTile} tile · Ready for rematch`),
+                seal: won ? '捷' : '数',
+                heroLabel: lang === 'zh' ? '本局最终得分' : 'FINAL SCORE',
+                heroValue: String(score),
+                heroUnit: `${lang === 'zh' ? '最大块' : 'MAX'} ${maxTile}`,
+                stats: [
+                    { label: lang === 'zh' ? '总步数' : 'Moves', value: String(moves), accent: won },
+                    { label: lang === 'zh' ? '历史最高分' : 'All-Time Best', value: String(readBest()) },
+                    { label: lang === 'zh' ? '模式' : 'Mode', value: modeLabel }
+                ],
+                note: won
+                    ? (lang === 'zh' ? '全随机开局 · 阶梯跃迁顺畅通关' : 'Randomized opening · Clean 2048 victory')
+                    : (lang === 'zh' ? '支持 Expectimax 智能提示与多步撤销' : 'Powered by 2-ply Expectimax hints & Undo')
+            });
+        });
+    }
     if (overlayUndoBtn) overlayUndoBtn.addEventListener('click', undo);
     if (modeSwiftBtn) modeSwiftBtn.addEventListener('click', () => setMode('swift'));
     if (modeClassicBtn) modeClassicBtn.addEventListener('click', () => setMode('classic'));

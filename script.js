@@ -6,6 +6,142 @@ const languageSelector = document.getElementById('language-selector'); // Get la
 const shareButton = document.querySelector('.share-btn');
 const shareStatus = document.getElementById('share-status');
 
+// =========================================================================
+// Global Unified Audio Bus (Cross-Page Mute Sync + Tactile Micro-SFX)
+// =========================================================================
+const GV_MUTE_KEY = 'gameverseMuted';
+const GameVerseAudio = (() => {
+    let ctx = null;
+    let muted = false;
+    try {
+        const stored = localStorage.getItem(GV_MUTE_KEY);
+        if (stored === '1' || stored === '0') {
+            muted = stored === '1';
+        } else if (localStorage.getItem('platformerMuted') === '1') {
+            muted = true;
+            localStorage.setItem(GV_MUTE_KEY, '1');
+        }
+    } catch (_) {}
+
+    function ensureCtx() {
+        if (muted) return null;
+        if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            try { ctx = new AC(); } catch (_) { return null; }
+        }
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        return ctx;
+    }
+
+    function tone(f0, f1, dur, type, vol, delay) {
+        const c = ensureCtx();
+        if (!c) return;
+        const t0 = c.currentTime + (delay || 0);
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(f0, t0);
+        if (f1 && f1 !== f0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(vol || 0.08, t0 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(c.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+    }
+
+    function broadcast() {
+        updateGlobalSoundButtons();
+        document.dispatchEvent(new CustomEvent('gameverseMuteChanged', { detail: { muted } }));
+    }
+
+    window.addEventListener('storage', (e) => {
+        if (e.key === GV_MUTE_KEY) {
+            muted = e.newValue === '1';
+            broadcast();
+        }
+    });
+
+    return {
+        isMuted: () => muted,
+        setMuted(next) {
+            const val = Boolean(next);
+            if (muted === val) return muted;
+            muted = val;
+            try {
+                localStorage.setItem(GV_MUTE_KEY, muted ? '1' : '0');
+                localStorage.setItem('platformerMuted', muted ? '1' : '0');
+            } catch (_) {}
+            broadcast();
+            return muted;
+        },
+        toggleMute() {
+            const next = this.setMuted(!muted);
+            if (!next) this.playClick();
+            return next;
+        },
+        playClick() { tone(520, 340, 0.045, 'triangle', 0.055); },
+        playStone() {
+            // Warm wooden Go/Gomoku clack
+            tone(290, 118, 0.065, 'triangle', 0.11);
+            tone(920, 420, 0.028, 'sine', 0.045);
+        },
+        playTile(maxMerged) {
+            const lvl = Math.max(0, Math.min(11, Math.log2(Math.max(2, maxMerged || 2)) - 1));
+            const freq = 260 * Math.pow(1.09, lvl);
+            tone(freq, freq * 1.12, 0.085, 'triangle', 0.065);
+        },
+        playVictory() {
+            [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => tone(n, n * 1.01, 0.22, 'triangle', 0.08, i * 0.08));
+        }
+    };
+})();
+
+const SOUND_ICON_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+const SOUND_ICON_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+function updateGlobalSoundButtons() {
+    const muted = GameVerseAudio.isMuted();
+    const lang = typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : (document.documentElement.lang === 'zh' ? 'zh' : 'en');
+    const tr = typeof getTranslationsForLang === 'function' ? getTranslationsForLang(lang) : {};
+    const label = muted
+        ? (tr.globalSoundOff || (lang === 'zh' ? '全站已静音（点击开启音效）' : 'Site muted (click to unmute)'))
+        : (tr.globalSoundOn || (lang === 'zh' ? '全站音效已开启（点击静音）' : 'Site audio on (click to mute)'));
+    document.querySelectorAll('.sound-toggle').forEach(btn => {
+        btn.classList.toggle('is-muted', muted);
+        btn.setAttribute('aria-pressed', String(muted));
+        btn.setAttribute('aria-label', label);
+        btn.setAttribute('title', label);
+        btn.innerHTML = muted ? SOUND_ICON_OFF : SOUND_ICON_ON;
+    });
+}
+
+function ensureGlobalSoundToggle() {
+    const navControls = document.querySelector('.nav-controls');
+    if (!navControls || navControls.querySelector('.sound-toggle')) {
+        updateGlobalSoundButtons();
+        return;
+    }
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sound-toggle';
+    btn.addEventListener('click', () => GameVerseAudio.toggleMute());
+    const themeBtn = navControls.querySelector('.theme-toggle');
+    if (themeBtn) navControls.insertBefore(btn, themeBtn);
+    else navControls.appendChild(btn);
+    updateGlobalSoundButtons();
+}
+
+const GameVersePerf = { fluidTier: 2, avgFrameMs: 16.6, hibernating: false };
+
+window.GameVerse = {
+    audio: GameVerseAudio,
+    perf: GameVersePerf,
+    poster: null
+};
+
 // Make each game card a generous, keyboard-accessible launch surface while
 // keeping its explicit CTA as the primary semantic link.
 document.querySelectorAll('.games-grid .game-card').forEach(card => {
@@ -78,6 +214,7 @@ window.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add('dark-theme');
     }
     updateThemeControl(document.body.classList.contains('dark-theme'));
+    ensureGlobalSoundToggle();
 });
 
 // --- Category Filter Logic ---
@@ -211,6 +348,105 @@ function updateLocalProgress() {
         const unlocked = stats[game] >= goals[game];
         element.textContent = unlocked ? `✓ ${labels.achievementUnlocked}` : `${labels.achievementGoal}: ${labels[`goal${game[0].toUpperCase()}${game.slice(1)}`]}`;
         element.classList.toggle('unlocked', unlocked);
+    });
+
+    updateCardRecordBadges(lang, stats, goals);
+}
+
+function updateCardRecordBadges(lang, stats, goals) {
+    const cards = document.querySelectorAll('.games-grid .game-card');
+    if (!cards.length) return;
+
+    const bestStage = readStoredNumber('platformerBestStage');
+    const sRanks = readStoredNumber('platformerSRanks');
+    const g2048Wins = readStoredNumber('g2048Wins');
+    const g2048BestMoves = readStoredNumber('g2048BestWinMoves');
+    const memMoves = readStoredNumber('memoryBestMoves');
+    const memTime = readStoredNumber('memoryBestTime');
+
+    const mapTitleKeyToStat = {
+        platformer: () => {
+            if (!stats.platformer && bestStage <= 1 && !sRanks) return null;
+            if (sRanks > 0) {
+                return {
+                    text: lang === 'zh' ? `第 ${Math.max(1, bestStage)} 关 · S评×${sRanks}` : `Stg ${Math.max(1, bestStage)} · S×${sRanks}`,
+                    unlocked: true
+                };
+            }
+            if (bestStage > 1) {
+                return {
+                    text: lang === 'zh' ? `最高第 ${bestStage} 关 · ${stats.platformer}` : `Stg ${bestStage} · ${stats.platformer}`,
+                    unlocked: stats.platformer >= goals.platformer
+                };
+            }
+            return {
+                text: lang === 'zh' ? `最高 ${stats.platformer} 分` : `Best ${stats.platformer}`,
+                unlocked: stats.platformer >= goals.platformer
+            };
+        },
+        gomoku: () => stats.gomoku > 0 ? {
+            text: lang === 'zh' ? `胜场 ${stats.gomoku} 局` : `${stats.gomoku} Wins`,
+            unlocked: stats.gomoku >= goals.gomoku
+        } : null,
+        snake: () => stats.snake > 0 ? {
+            text: lang === 'zh' ? `最高 ${stats.snake} 分` : `Best ${stats.snake}`,
+            unlocked: stats.snake >= goals.snake
+        } : null,
+        solitaire: () => stats.solitaire > 0 ? {
+            text: lang === 'zh' ? `已通关 ${stats.solitaire} 局` : `${stats.solitaire} Clears`,
+            unlocked: stats.solitaire >= goals.solitaire
+        } : null,
+        '2048': () => {
+            if (g2048Wins > 0) {
+                return {
+                    text: g2048BestMoves > 0
+                        ? (lang === 'zh' ? `已通关 · ${g2048BestMoves} 步` : `2048 · ${g2048BestMoves}m`)
+                        : (lang === 'zh' ? `已通关 · ${stats.g2048}` : `2048 · ${stats.g2048}`),
+                    unlocked: true
+                };
+            }
+            return stats.g2048 > 0 ? {
+                text: lang === 'zh' ? `最高 ${stats.g2048}` : `Best ${stats.g2048}`,
+                unlocked: stats.g2048 >= goals.g2048
+            } : null;
+        },
+        'flappy bird': () => stats.flappy > 0 ? {
+            text: lang === 'zh' ? `飞过 ${stats.flappy} 根` : `Best ${stats.flappy}`,
+            unlocked: stats.flappy >= goals.flappy
+        } : null,
+        'tic tac toe': () => stats.ttt > 0 ? {
+            text: lang === 'zh' ? `已弈 ${stats.ttt} 局` : `${stats.ttt} Rounds`,
+            unlocked: stats.ttt >= goals.ttt
+        } : null,
+        memoryMatch: () => memMoves > 0 ? {
+            text: lang === 'zh' ? `${memMoves} 步 · ${memTime}s` : `${memMoves}m · ${memTime}s`,
+            unlocked: stats.memory >= goals.memory
+        } : null
+    };
+
+    cards.forEach(card => {
+        const thumb = card.querySelector('.game-thumb');
+        const titleEl = card.querySelector('.game-info h3[data-key-title]');
+        if (!thumb || !titleEl) return;
+        const key = titleEl.dataset.keyTitle;
+        const builder = mapTitleKeyToStat[key];
+        const info = builder ? builder() : null;
+
+        let badge = thumb.querySelector('.game-card-record');
+        if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'game-card-record';
+            thumb.appendChild(badge);
+        }
+        if (!info) {
+            badge.hidden = true;
+            badge.textContent = '';
+            badge.classList.remove('is-unlocked');
+        } else {
+            badge.hidden = false;
+            badge.textContent = info.text;
+            badge.classList.toggle('is-unlocked', Boolean(info.unlocked));
+        }
     });
 }
 
@@ -450,7 +686,7 @@ function initHeroInkCanvas() {
     }
 
     function tick(ts) {
-        if (!visible) {
+        if (!visible || document.hidden) {
             rafId = 0;
             return;
         }
@@ -459,6 +695,16 @@ function initHeroInkCanvas() {
         drawFrame(t);
         rafId = requestAnimationFrame(tick);
     }
+
+    document.addEventListener('visibilitychange', () => {
+        GameVersePerf.hibernating = document.hidden;
+        if (document.hidden && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+        } else if (!document.hidden && visible && !rafId && !reducedMotion) {
+            rafId = requestAnimationFrame(tick);
+        }
+    });
 
     wrap.addEventListener('pointermove', (e) => {
         const rect = wrap.getBoundingClientRect();
@@ -692,8 +938,19 @@ function initCursorBreathEffect() {
     let vh = window.innerHeight;
     let dpr = Math.min(2, window.devicePixelRatio || 1);
 
-    // 2D Stable-Fluids Navier-Stokes grid (incompressible velocity + vorticity confinement + smoke density)
-    let GW = 176;
+    // 2D Stable-Fluids Navier-Stokes grid with adaptive performance tier scaling
+    const FLUID_TIERS = [
+        { gw: 84, iters: 3, blur: false },
+        { gw: 124, iters: 4, blur: true },
+        { gw: 176, iters: 6, blur: true }
+    ];
+    const isLowPowerHint = (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 4) || (window.devicePixelRatio || 1) >= 2.5;
+    let fluidTier = isLowPowerHint ? 1 : 2;
+    GameVersePerf.fluidTier = fluidTier;
+    let avgFrameMs = 16.6;
+    let slowFrames = 0;
+
+    let GW = FLUID_TIERS[fluidTier].gw;
     let GH = 108;
     let N = GW * GH;
     let u = new Float32Array(N);
@@ -708,8 +965,8 @@ function initCursorBreathEffect() {
     let imgData = null;
 
     function allocGrid() {
-        GW = 176;
-        GH = Math.max(84, Math.min(128, Math.round(GW * (vh / Math.max(1, vw)))));
+        GW = FLUID_TIERS[fluidTier].gw;
+        GH = Math.max(54, Math.min(128, Math.round(GW * (vh / Math.max(1, vw)))));
         N = GW * GH;
         fluidCanvas.width = GW;
         fluidCanvas.height = GH;
@@ -857,7 +1114,8 @@ function initCursorBreathEffect() {
                 pres[idx] = 0;
             }
         }
-        for (let iter = 0; iter < 6; iter++) {
+        const pressIters = FLUID_TIERS[fluidTier].iters;
+        for (let iter = 0; iter < pressIters; iter++) {
             for (let j = 1; j < h - 1; j++) {
                 const r = j * w;
                 for (let i = 1; i < w - 1; i++) {
@@ -973,7 +1231,7 @@ function initCursorBreathEffect() {
         ctx.save();
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-        ctx.filter = 'blur(1.4px)';
+        if (FLUID_TIERS[fluidTier].blur) ctx.filter = 'blur(1.4px)';
         ctx.drawImage(fluidCanvas, 0, 0, vw, vh);
         ctx.restore();
     }
@@ -1087,10 +1345,32 @@ function initCursorBreathEffect() {
     }
 
     function tick(ts) {
+        if (document.hidden) {
+            rafId = 0;
+            return;
+        }
         if (!lastTs) lastTs = ts;
-        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        const frameMs = ts - lastTs;
+        const dt = Math.min(0.05, Math.max(0.001, frameMs / 1000));
         lastTs = ts;
         simClock += dt;
+
+        // Adaptive frame-rate monitor: smoothly downscale fluid grid on sustained <42fps frames
+        if (frameMs > 0 && frameMs < 120) {
+            avgFrameMs = avgFrameMs * 0.9 + frameMs * 0.1;
+            GameVersePerf.avgFrameMs = Number(avgFrameMs.toFixed(1));
+            if (avgFrameMs > 24 && fluidTier > 0) {
+                slowFrames++;
+                if (slowFrames >= 25) {
+                    fluidTier--;
+                    GameVersePerf.fluidTier = fluidTier;
+                    slowFrames = 0;
+                    allocGrid();
+                }
+            } else {
+                slowFrames = Math.max(0, slowFrames - 1);
+            }
+        }
 
         ctx.clearRect(0, 0, vw, vh);
         const isDark = document.body.classList.contains('dark-theme');
@@ -1223,6 +1503,7 @@ function initCursorBreathEffect() {
 function updatePageLanguage(lang) {
     document.documentElement.lang = lang;
     updateThemeControl(document.body.classList.contains('dark-theme'));
+    ensureGlobalSoundToggle();
 
     const translationData = getTranslationsForLang(lang);
 
@@ -1432,7 +1713,7 @@ function initConsoleLevitation3D() {
     }
 
     function tick(ts) {
-        if (!visible) {
+        if (!visible || document.hidden) {
             rafId = 0;
             return;
         }
@@ -1472,6 +1753,15 @@ function initConsoleLevitation3D() {
 
     // Also allow testing/inspecting exact pose angles cleanly if needed
     applyPose(yaw, pitch, roll, floatY);
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden && rafId) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+        } else if (!document.hidden && visible && !rafId) {
+            lastTs = 0;
+            rafId = requestAnimationFrame(tick);
+        }
+    });
     rafId = requestAnimationFrame(tick);
 }
 
@@ -1572,4 +1862,452 @@ document.addEventListener('DOMContentLoaded', function() {
             updatePageLanguage(selectedLang); // Update UI
         });
     }
+
+    const passportBtn = document.getElementById('gv-passport-btn');
+    if (passportBtn) {
+        passportBtn.addEventListener('click', () => {
+            if (window.GameVerse && window.GameVerse.poster) {
+                window.GameVerse.poster.openPassport();
+            }
+        });
+    }
 });
+
+// =========================================================================
+// Zero-Backend Studio Record Seal Poster Generator (Xuan Paper & Obsidian)
+// =========================================================================
+(function initGameVersePosterEngine() {
+    let modalEl = null;
+    let previewImg = null;
+    let titleEl = null;
+    let feedbackEl = null;
+    let paperBtn = null;
+    let obsidianBtn = null;
+    let dlBtn = null;
+    let copyBtn = null;
+    let activePayload = null;
+    let activeStyle = 'paper'; // 'paper' | 'obsidian'
+    let currentCanvas = null;
+
+    function trText(key, zhFallback, enFallback) {
+        const lang = typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'en';
+        const dict = typeof getTranslationsForLang === 'function' ? getTranslationsForLang(lang) : {};
+        return dict[key] || (lang === 'zh' ? zhFallback : enFallback);
+    }
+
+    function formatDateStamp() {
+        const d = new Date();
+        return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function drawRoundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') ctx.roundRect(x, y, w, h, r);
+        else {
+            ctx.moveTo(x + r, y);
+            ctx.lineTo(x + w - r, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+            ctx.lineTo(x + w, y + h - r);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+            ctx.lineTo(x + r, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+            ctx.lineTo(x, y + r);
+            ctx.quadraticCurveTo(x, y, x + r, y);
+            ctx.closePath();
+        }
+    }
+
+    function renderPosterCanvas(payload, style) {
+        const W = 1080;
+        const H = 1350;
+        const canvas = document.createElement('canvas');
+        canvas.width = W;
+        canvas.height = H;
+        const ctx = canvas.getContext('2d');
+        const isDark = style === 'obsidian';
+        const lang = typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'zh';
+
+        // 1. Archival Paper or Matte Obsidian Ground
+        const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+        if (isDark) {
+            bgGrad.addColorStop(0, '#171b24');
+            bgGrad.addColorStop(0.55, '#11141c');
+            bgGrad.addColorStop(1, '#0b0e14');
+        } else {
+            bgGrad.addColorStop(0, '#faf6ee');
+            bgGrad.addColorStop(0.55, '#f3ede1');
+            bgGrad.addColorStop(1, '#eae2d2');
+        }
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Ambient radial warmth
+        const glow = ctx.createRadialGradient(W * 0.78, H * 0.22, 30, W * 0.78, H * 0.22, 540);
+        glow.addColorStop(0, isDark ? 'rgba(235, 90, 56, 0.16)' : 'rgba(214, 66, 34, 0.08)');
+        glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Fine editorial micro-dot grid
+        ctx.fillStyle = isDark ? 'rgba(242, 238, 230, 0.055)' : 'rgba(19, 21, 25, 0.065)';
+        for (let y = 76; y < H - 70; y += 36) {
+            for (let x = 76; x < W - 70; x += 36) {
+                ctx.fillRect(x, y, 2, 2);
+            }
+        }
+
+        const ink = isDark ? '#f4f0e8' : '#151820';
+        const muted = isDark ? '#9aa3b2' : '#5f6775';
+        const gold = isDark ? '#f6d378' : '#9c6a17';
+        const sealCol = isDark ? '#eb5a38' : '#c8391d';
+        const borderStrong = isDark ? 'rgba(255, 248, 232, 0.18)' : 'rgba(19, 21, 25, 0.22)';
+        const borderSoft = isDark ? 'rgba(255, 248, 232, 0.09)' : 'rgba(19, 21, 25, 0.10)';
+        const cardFill = isDark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(255, 255, 255, 0.62)';
+
+        // 2. Double Editorial Frame + Corner Registration Marks
+        ctx.strokeStyle = borderStrong;
+        ctx.lineWidth = 2.5;
+        drawRoundRect(ctx, 44, 44, W - 88, H - 88, 24);
+        ctx.stroke();
+
+        ctx.strokeStyle = borderSoft;
+        ctx.lineWidth = 1.2;
+        drawRoundRect(ctx, 60, 60, W - 120, H - 120, 16);
+        ctx.stroke();
+
+        // 3. Header Studio Brand & Date
+        ctx.fillStyle = sealCol;
+        drawRoundRect(ctx, 98, 108, 18, 18, 4);
+        ctx.fill();
+
+        ctx.fillStyle = ink;
+        ctx.font = '800 28px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('GAMEVERSE', 130, 118);
+
+        ctx.fillStyle = muted;
+        ctx.font = '600 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(formatDateStamp(), W - 98, 118);
+
+        // Top hairline divider
+        ctx.strokeStyle = borderSoft;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(98, 160);
+        ctx.lineTo(W - 98, 160);
+        ctx.stroke();
+
+        // 4. Kicker Pill + Headline + Carved Vermilion Seal Stamp
+        const kickerText = String(payload.kicker || 'STUDIO RECORD').toUpperCase();
+        ctx.font = '700 22px ui-monospace, system-ui, "Microsoft YaHei", sans-serif';
+        const kickerW = Math.min(680, ctx.measureText(kickerText).width + 44);
+        ctx.fillStyle = isDark ? 'rgba(246, 211, 120, 0.14)' : 'rgba(19, 21, 25, 0.07)';
+        drawRoundRect(ctx, 98, 200, kickerW, 46, 23);
+        ctx.fill();
+        ctx.fillStyle = gold;
+        ctx.textAlign = 'left';
+        ctx.fillText(kickerText, 120, 224);
+
+        // Game / Record Title
+        ctx.fillStyle = ink;
+        ctx.font = '800 66px "Noto Serif SC", "Songti SC", "Microsoft YaHei", serif';
+        ctx.fillText(String(payload.title || 'GameVerse'), 98, 318);
+
+        if (payload.subtitle) {
+            ctx.fillStyle = muted;
+            ctx.font = '600 28px system-ui, -apple-system, "Microsoft YaHei", sans-serif';
+            ctx.fillText(String(payload.subtitle), 98, 382);
+        }
+
+        // Authentic Carved Square Vermilion Seal Stamp (top-right of hero block)
+        ctx.save();
+        ctx.translate(W - 186, 304);
+        ctx.rotate(-0.085);
+        ctx.fillStyle = isDark ? 'rgba(235, 90, 56, 0.14)' : 'rgba(200, 57, 29, 0.08)';
+        drawRoundRect(ctx, -74, -74, 148, 148, 16);
+        ctx.fill();
+        ctx.strokeStyle = sealCol;
+        ctx.lineWidth = 6;
+        drawRoundRect(ctx, -74, -74, 148, 148, 16);
+        ctx.stroke();
+        ctx.lineWidth = 2;
+        drawRoundRect(ctx, -62, -62, 124, 124, 10);
+        ctx.stroke();
+        const sealChar = String(payload.seal || '游').slice(0, 2);
+        ctx.fillStyle = sealCol;
+        ctx.font = sealChar.length > 1
+            ? '900 54px "Ma Shan Zheng", "Noto Serif SC", serif'
+            : '900 76px "Ma Shan Zheng", "Noto Serif SC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(sealChar, 0, 4);
+        ctx.restore();
+
+        // 5. Primary Hero Score / Metric Showcase Panel
+        const heroY = 440;
+        const heroH = 224;
+        ctx.fillStyle = isDark ? 'rgba(255, 255, 255, 0.05)' : '#151820';
+        drawRoundRect(ctx, 98, heroY, W - 196, heroH, 22);
+        ctx.fill();
+        ctx.strokeStyle = isDark ? 'rgba(246, 211, 120, 0.34)' : 'rgba(19, 21, 25, 0.9)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#9aa3b2';
+        ctx.font = '700 22px ui-monospace, system-ui, "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(String(payload.heroLabel || (lang === 'zh' ? '核心战绩' : 'HIGHLIGHT')), 140, heroY + 52);
+
+        ctx.fillStyle = '#faf6ee';
+        ctx.font = '900 94px ui-monospace, SFMono-Regular, system-ui, sans-serif';
+        ctx.fillText(String(payload.heroValue || '0'), 138, heroY + 144);
+
+        if (payload.heroUnit) {
+            ctx.fillStyle = '#f6d378';
+            ctx.font = '800 30px ui-monospace, system-ui, "Microsoft YaHei", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText(String(payload.heroUnit), W - 140, heroY + 150);
+        }
+
+        // 6. Structured Telemetry Ledger (3-col or 2x4 Passport Grid)
+        const stats = Array.isArray(payload.stats) ? payload.stats : [];
+        const isGrid8 = stats.length > 4;
+        const cols = isGrid8 ? 2 : Math.max(1, Math.min(3, stats.length));
+        const gap = 22;
+        const areaW = W - 196;
+        const cellW = (areaW - gap * (cols - 1)) / cols;
+        const cellH = isGrid8 ? 96 : 146;
+        const gridTop = 700;
+
+        stats.slice(0, isGrid8 ? 8 : 6).forEach((st, idx) => {
+            const col = idx % cols;
+            const row = Math.floor(idx / cols);
+            const cx = 98 + col * (cellW + gap);
+            const cy = gridTop + row * (cellH + gap);
+
+            ctx.fillStyle = cardFill;
+            drawRoundRect(ctx, cx, cy, cellW, cellH, 16);
+            ctx.fill();
+            ctx.strokeStyle = st.accent ? sealCol : borderSoft;
+            ctx.lineWidth = st.accent ? 2 : 1.5;
+            ctx.stroke();
+
+            ctx.fillStyle = muted;
+            ctx.font = isGrid8
+                ? '700 20px system-ui, "Microsoft YaHei", sans-serif'
+                : '700 22px system-ui, "Microsoft YaHei", sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(String(st.label || ''), cx + 26, cy + (isGrid8 ? 32 : 42));
+
+            ctx.fillStyle = st.accent ? sealCol : ink;
+            ctx.font = isGrid8
+                ? '800 28px ui-monospace, system-ui, "Microsoft YaHei", sans-serif'
+                : '800 40px ui-monospace, system-ui, "Microsoft YaHei", sans-serif';
+            ctx.fillText(String(st.value || '—'), cx + 26, cy + (isGrid8 ? 68 : 98));
+        });
+
+        // 7. Highlight Strip / Note Pill (only when 1-row stats leave generous editorial space)
+        if (payload.note && !isGrid8) {
+            const rowsUsed = Math.ceil(Math.min(6, stats.length) / cols);
+            const noteY = gridTop + rowsUsed * (cellH + gap) + 18;
+            if (noteY < H - 220) {
+                ctx.fillStyle = cardFill;
+                drawRoundRect(ctx, 98, noteY, areaW, 88, 16);
+                ctx.fill();
+                ctx.strokeStyle = borderSoft;
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+
+                ctx.fillStyle = ink;
+                ctx.font = '600 24px system-ui, "Microsoft YaHei", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(String(payload.note).slice(0, 48), W * 0.5, noteY + 45);
+            }
+        }
+
+        // 8. Colophon Footer
+        ctx.strokeStyle = borderSoft;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(98, H - 152);
+        ctx.lineTo(W - 98, H - 152);
+        ctx.stroke();
+
+        ctx.fillStyle = ink;
+        ctx.font = '700 26px "Noto Serif SC", "Microsoft YaHei", serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(lang === 'zh' ? '方寸之间 · 自成一局' : 'Open a Tab · Play a Round', 98, H - 106);
+
+        ctx.fillStyle = muted;
+        ctx.font = '600 20px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('kaid666666.github.io/gameverse-mini-hub', W - 98, H - 106);
+
+        return canvas;
+    }
+
+    function ensureModal() {
+        if (modalEl) return;
+        modalEl = document.createElement('div');
+        modalEl.id = 'gv-poster-modal';
+        modalEl.className = 'gv-poster-modal';
+        modalEl.setAttribute('role', 'dialog');
+        modalEl.setAttribute('aria-modal', 'true');
+        modalEl.setAttribute('aria-hidden', 'true');
+        modalEl.innerHTML = `
+            <div class="gv-poster-dialog">
+                <div class="gv-poster-head">
+                    <span class="gv-poster-title" id="gv-poster-title"></span>
+                    <button type="button" class="gv-poster-close" id="gv-poster-close" aria-label="Close">×</button>
+                </div>
+                <div class="gv-poster-themes" role="group">
+                    <button type="button" class="gv-poster-theme-btn active" id="gv-poster-paper"></button>
+                    <button type="button" class="gv-poster-theme-btn" id="gv-poster-obsidian"></button>
+                </div>
+                <div class="gv-poster-stage">
+                    <img class="gv-poster-preview" id="gv-poster-preview" alt="GameVerse record card preview">
+                </div>
+                <div class="gv-poster-actions">
+                    <button type="button" class="btn gv-poster-dl" id="gv-poster-dl"></button>
+                    <button type="button" class="btn gv-poster-copy" id="gv-poster-copy"></button>
+                </div>
+                <div class="gv-poster-feedback" id="gv-poster-feedback" role="status" aria-live="polite"></div>
+            </div>
+        `;
+        document.body.appendChild(modalEl);
+
+        previewImg = modalEl.querySelector('#gv-poster-preview');
+        titleEl = modalEl.querySelector('#gv-poster-title');
+        feedbackEl = modalEl.querySelector('#gv-poster-feedback');
+        paperBtn = modalEl.querySelector('#gv-poster-paper');
+        obsidianBtn = modalEl.querySelector('#gv-poster-obsidian');
+        dlBtn = modalEl.querySelector('#gv-poster-dl');
+        copyBtn = modalEl.querySelector('#gv-poster-copy');
+
+        const close = () => {
+            modalEl.classList.remove('is-open');
+            modalEl.setAttribute('aria-hidden', 'true');
+        };
+
+        modalEl.querySelector('#gv-poster-close').addEventListener('click', close);
+        modalEl.addEventListener('click', (e) => {
+            if (e.target === modalEl) close();
+        });
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modalEl.classList.contains('is-open')) close();
+        });
+
+        paperBtn.addEventListener('click', () => {
+            activeStyle = 'paper';
+            refreshPosterPreview();
+        });
+        obsidianBtn.addEventListener('click', () => {
+            activeStyle = 'obsidian';
+            refreshPosterPreview();
+        });
+
+        dlBtn.addEventListener('click', () => {
+            if (!currentCanvas) return;
+            const slug = (activePayload && activePayload.slug) ? activePayload.slug : 'record';
+            const link = document.createElement('a');
+            link.download = `gameverse-${slug}-${formatDateStamp().replace(/\./g, '-')}.png`;
+            link.href = currentCanvas.toDataURL('image/png');
+            link.click();
+            GameVerseAudio.playVictory();
+            feedbackEl.textContent = trText('posterSaved', '已导出高清战绩海报 PNG', 'High-res PNG downloaded');
+        });
+
+        copyBtn.addEventListener('click', async () => {
+            if (!currentCanvas) return;
+            try {
+                if (!navigator.clipboard || typeof ClipboardItem === 'undefined') throw new Error('no-clipboard-item');
+                const blob = await new Promise(resolve => currentCanvas.toBlob(resolve, 'image/png'));
+                if (!blob) throw new Error('no-blob');
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                GameVerseAudio.playClick();
+                feedbackEl.textContent = trText('posterCopied', '战绩海报已复制到剪贴板', 'Record card copied to clipboard');
+            } catch (_) {
+                feedbackEl.textContent = trText('posterCopyFallback', '当前浏览器不支持直接复制图片，请点击左侧下载 PNG', 'Image clipboard unavailable — use Download PNG');
+            }
+        });
+    }
+
+    function refreshPosterPreview() {
+        if (!activePayload) return;
+        ensureModal();
+        titleEl.textContent = trText('posterModalTitle', '战绩印章海报', 'Studio Record Card');
+        paperBtn.textContent = trText('posterThemePaper', '宣纸典藏', 'Xuan Paper');
+        obsidianBtn.textContent = trText('posterThemeObsidian', '曜石流金', 'Obsidian Gold');
+        dlBtn.textContent = trText('posterDownload', '下载高清 PNG', 'Download PNG');
+        copyBtn.textContent = trText('posterCopy', '复制图片', 'Copy Image');
+        paperBtn.classList.toggle('active', activeStyle === 'paper');
+        obsidianBtn.classList.toggle('active', activeStyle === 'obsidian');
+
+        currentCanvas = renderPosterCanvas(activePayload, activeStyle);
+        previewImg.src = currentCanvas.toDataURL('image/png');
+    }
+
+    function open(payload) {
+        activePayload = payload || {};
+        activeStyle = document.body.classList.contains('dark-theme') ? 'obsidian' : 'paper';
+        ensureModal();
+        feedbackEl.textContent = '';
+        refreshPosterPreview();
+        modalEl.classList.add('is-open');
+        modalEl.setAttribute('aria-hidden', 'false');
+        GameVerseAudio.playClick();
+    }
+
+    function openPassport() {
+        const lang = typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'zh';
+        const stats = {
+            platformer: readStoredNumber('platformerBestScore'),
+            platformerStage: readStoredNumber('platformerBestStage'),
+            platformerS: readStoredNumber('platformerSRanks'),
+            gomoku: readStoredNumber('gomokuWins'),
+            snake: readStoredNumber('snakeHighScore'),
+            solitaire: readStoredNumber('solitaireWins'),
+            g2048: readStoredNumber('g2048BestScore'),
+            g2048Wins: readStoredNumber('g2048Wins'),
+            flappy: readStoredNumber('flappyBestScore'),
+            ttt: readStoredNumber('tttGamesPlayed'),
+            memoryWins: readStoredNumber('memoryWins'),
+            memoryMoves: readStoredNumber('memoryBestMoves')
+        };
+        const unlockedCount = [
+            stats.platformer >= 300,
+            stats.gomoku >= 1,
+            stats.snake >= 10,
+            stats.solitaire >= 1,
+            stats.g2048 >= 2048 || stats.g2048Wins >= 1,
+            stats.flappy >= 5,
+            stats.ttt >= 5,
+            stats.memoryWins >= 1
+        ].filter(Boolean).length;
+
+        open({
+            slug: 'passport',
+            kicker: lang === 'zh' ? 'GAMEVERSE · 全站战绩护照' : 'GAMEVERSE · STUDIO PASSPORT',
+            title: lang === 'zh' ? '八游战绩印记' : 'Arcade Passport',
+            subtitle: lang === 'zh' ? '本机实绩直出 · 零上传离线珍藏' : 'Local browser telemetry · Zero trackers',
+            seal: unlockedCount >= 6 ? '尊' : '游',
+            heroLabel: lang === 'zh' ? '成就达成进度' : 'MILESTONES UNLOCKED',
+            heroValue: `${unlockedCount} / 8`,
+            heroUnit: lang === 'zh' ? '款达标' : 'CLEARED',
+            stats: [
+                { label: lang === 'zh' ? '星光冲刺' : 'Starbound Sprint', value: stats.platformer ? `${stats.platformer}${stats.platformerS ? ` · S×${stats.platformerS}` : ''}` : '—', accent: stats.platformer >= 300 },
+                { label: lang === 'zh' ? '弈道五子' : 'Gomoku', value: stats.gomoku ? (lang === 'zh' ? `${stats.gomoku} 胜` : `${stats.gomoku} Wins`) : '—', accent: stats.gomoku >= 1 },
+                { label: lang === 'zh' ? '贪吃蛇' : 'Snake', value: stats.snake ? `${stats.snake}` : '—', accent: stats.snake >= 10 },
+                { label: lang === 'zh' ? '经典接龙' : 'Solitaire', value: stats.solitaire ? (lang === 'zh' ? `${stats.solitaire} 通关` : `${stats.solitaire} Clears`) : '—', accent: stats.solitaire >= 1 },
+                { label: lang === 'zh' ? '2048 矩阵' : '2048 Matrix', value: stats.g2048 ? `${stats.g2048}` : '—', accent: stats.g2048 >= 2048 || stats.g2048Wins >= 1 },
+                { label: lang === 'zh' ? '翼影穿行' : 'Flappy Flight', value: stats.flappy ? `${stats.flappy}` : '—', accent: stats.flappy >= 5 },
+                { label: lang === 'zh' ? '极简井字' : 'Tic-Tac-Toe', value: stats.ttt ? (lang === 'zh' ? `${stats.ttt} 局` : `${stats.ttt} Rds`) : '—', accent: stats.ttt >= 5 },
+                { label: lang === 'zh' ? '记忆矩阵' : 'Memory Matrix', value: stats.memoryMoves ? (lang === 'zh' ? `${stats.memoryMoves} 步` : `${stats.memoryMoves}m`) : '—', accent: stats.memoryWins >= 1 }
+            ]
+        });
+    }
+
+    window.GameVerse.poster = { open, openPassport, renderPosterCanvas };
+})();

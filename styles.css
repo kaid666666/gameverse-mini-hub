@@ -2494,3 +2494,304 @@ body.dark-theme .console-shadow-core {
         grid-template-columns: 1fr;
     }
 }
+
+/* ==========================================================================
+   Site-Wide Audio Control, Live Card Record Badges & Studio Poster Modal
+   ========================================================================== */
+.sound-toggle {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid var(--surface-border-strong);
+    background: var(--light-card-bg);
+    color: var(--light-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
+}
+
+.sound-toggle svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+}
+
+.sound-toggle:hover {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    transform: translateY(-1px);
+}
+
+.sound-toggle.is-muted {
+    color: var(--grey-color);
+    opacity: 0.78;
+}
+
+body.dark-theme .sound-toggle {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.14);
+    color: #f2eee6;
+}
+
+body.dark-theme .sound-toggle:hover {
+    border-color: #eb5a38;
+    color: #eb5a38;
+}
+
+/* Live Floating Record Telemetry Pill on Homepage Game Cards */
+.game-card-record {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.34rem;
+    padding: 0.22rem 0.58rem;
+    border-radius: 999px;
+    background: rgba(14, 17, 24, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 250, 240, 0.16);
+    color: #f4f0e8;
+    font-family: var(--font-mono);
+    font-size: 0.69rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+    max-width: calc(100% - 20px);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.game-card-record[hidden] {
+    display: none !important;
+}
+
+.game-card-record::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #eb5a38;
+    flex-shrink: 0;
+}
+
+.game-card-record.is-unlocked {
+    border-color: rgba(246, 201, 94, 0.52);
+    color: #fde68a;
+}
+
+.game-card-record.is-unlocked::before {
+    background: #f6c95e;
+    box-shadow: 0 0 8px rgba(246, 201, 94, 0.72);
+}
+
+/* Homepage Progress Section Passport Export Bar */
+.progress-head-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.9rem 1.5rem;
+    margin-bottom: 1.8rem;
+}
+
+.progress-head-row .section-header {
+    margin-bottom: 0;
+}
+
+.gv-poster-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    background: var(--light-card-bg);
+    color: var(--light-text);
+    border: 1px solid var(--surface-border-strong);
+}
+
+.gv-poster-trigger svg {
+    width: 15px;
+    height: 15px;
+    color: var(--primary-color);
+    flex-shrink: 0;
+}
+
+.gv-poster-trigger:hover {
+    background: #131519;
+    border-color: #131519;
+    color: #faf8f3;
+}
+
+.gv-poster-trigger:hover svg {
+    color: #f6c95e;
+}
+
+body.dark-theme .gv-poster-trigger:hover {
+    background: #f2eee6;
+    border-color: #f2eee6;
+    color: #131519;
+}
+
+/* Zero-Backend Canvas Record Seal Poster Preview Modal */
+.gv-poster-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 2400;
+    display: grid;
+    place-items: center;
+    padding: 1rem;
+    background: rgba(11, 14, 21, 0.76);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 200ms ease, visibility 200ms ease;
+}
+
+.gv-poster-modal.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.gv-poster-dialog {
+    width: min(460px, 100%);
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #1a1f2b, #12151d);
+    border: 1px solid rgba(255, 232, 168, 0.24);
+    box-shadow: 0 28px 68px rgba(0, 0, 0, 0.62);
+    color: #f4f0e8;
+    padding: 1rem 1.15rem 1.15rem;
+}
+
+.gv-poster-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+.gv-poster-title {
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    color: #fffaf0;
+}
+
+.gv-poster-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #cbd5e1;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+}
+
+.gv-poster-close:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.gv-poster-themes {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 0.75rem;
+}
+
+.gv-poster-theme-btn {
+    border: 0;
+    background: transparent;
+    color: #a9b3c4;
+    font-size: 0.78rem;
+    font-weight: 700;
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.gv-poster-theme-btn.active {
+    background: #f5f0e6;
+    color: #131519;
+}
+
+.gv-poster-stage {
+    border-radius: 12px;
+    overflow: hidden;
+    background: #0d1016;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 0.85rem;
+    display: grid;
+    place-items: center;
+}
+
+.gv-poster-preview {
+    display: block;
+    width: 100%;
+    max-height: 54vh;
+    object-fit: contain;
+    height: auto;
+}
+
+.gv-poster-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+}
+
+.gv-poster-actions .btn {
+    flex: 1 1 140px;
+    justify-content: center;
+    min-height: 38px;
+    font-size: 0.84rem;
+}
+
+.gv-poster-actions .gv-poster-dl {
+    background: #eb5a38;
+    border-color: #eb5a38;
+    color: #fffaf0;
+}
+
+.gv-poster-actions .gv-poster-dl:hover {
+    background: #d64222;
+    border-color: #d64222;
+}
+
+.gv-poster-actions .gv-poster-copy {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #f4f0e8;
+}
+
+.gv-poster-actions .gv-poster-copy:hover {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+.gv-poster-feedback {
+    min-height: 1.25em;
+    margin-top: 0.55rem;
+    font-size: 0.78rem;
+    font-family: var(--font-mono);
+    color: #6ee7b7;
+    text-align: center;
+}

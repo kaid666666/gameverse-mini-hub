@@ -8,6 +8,7 @@
     const startBtn = document.getElementById('gomoku-start');
     const undoBtn = document.getElementById('gomoku-undo');
     const newBtn = document.getElementById('gomoku-new');
+    const posterBtn = document.getElementById('gomoku-poster');
     const movesEl = document.getElementById('gomoku-moves');
 
     if (!boardEl || !statusEl || !modeEl || !startBtn || !newBtn) return;
@@ -330,6 +331,7 @@
         if (finished || board[r][c] !== EMPTY) return;
         board[r][c] = who;
         history.push({ r, c, who });
+        if (window.GameVerse && window.GameVerse.audio) window.GameVerse.audio.playStone();
 
         const winLine = getWinningLine(r, c, who);
         if (winLine) {
@@ -340,6 +342,7 @@
                 localStorage.setItem('gomokuWins', String(Number(localStorage.getItem('gomokuWins') || 0) + 1));
                 document.dispatchEvent(new Event('gameverseStatsUpdated'));
             }
+            if (window.GameVerse && window.GameVerse.audio) window.GameVerse.audio.playVictory();
             render();
             setStatus();
             return;
@@ -413,6 +416,44 @@
     });
     if (undoBtn) undoBtn.addEventListener('click', undoMove);
     newBtn.addEventListener('click', newGame);
+    if (posterBtn) {
+        posterBtn.addEventListener('click', () => {
+            if (!window.GameVerse || !window.GameVerse.poster) return;
+            const lang = getLang();
+            const wins = Number(localStorage.getItem('gomokuWins') || '0') || 0;
+            const isCpu = modeEl.value === 'cpu';
+            const modeStr = isCpu ? (lang === 'zh' ? '人机对弈' : 'Vs CPU') : (lang === 'zh' ? '双人对弈' : 'Two Players');
+            let headline = lang === 'zh' ? '十五路弈道手谈' : '15×15 Gomoku Match';
+            let seal = '弈';
+            if (finished && !isDraw) {
+                headline = winner === BLACK
+                    ? (lang === 'zh' ? '执黑五连胜' : 'Black Five-in-a-Row')
+                    : (lang === 'zh' ? '执白五连胜' : 'White Five-in-a-Row');
+                seal = '胜';
+            } else if (isDraw) {
+                headline = lang === 'zh' ? '满盘和棋' : 'Balanced Draw';
+                seal = '和';
+            }
+            window.GameVerse.poster.open({
+                slug: 'gomoku',
+                kicker: `${lang === 'zh' ? '弈道五子' : 'GOMOKU'} · ${modeStr}`,
+                title: headline,
+                subtitle: finished
+                    ? (lang === 'zh' ? `历时 ${history.length} 手尘埃落定` : `Decided in ${history.length} moves`)
+                    : (lang === 'zh' ? `当前第 ${history.length} 手 · 步步为营` : `Move ${history.length} in progress`),
+                seal,
+                heroLabel: lang === 'zh' ? '执黑累计胜场' : 'CAREER WINS',
+                heroValue: String(wins),
+                heroUnit: lang === 'zh' ? '胜' : 'WINS',
+                stats: [
+                    { label: lang === 'zh' ? '本局手数' : 'Match Moves', value: String(history.length), accent: finished },
+                    { label: lang === 'zh' ? '对弈模式' : 'Mode', value: modeStr },
+                    { label: lang === 'zh' ? '棋盘规制' : 'Board', value: '15 × 15' }
+                ],
+                note: lang === 'zh' ? '两步前瞻攻防引擎 · 落子有声' : '2-ply tactical threat AI · Wooden board acoustics'
+            });
+        });
+    }
     document.addEventListener('languageChanged', () => {
         render();
         setStatus();

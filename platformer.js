@@ -891,9 +891,16 @@
     const SoundFX = (() => {
         let ctx = null;
         let muted = false;
-        try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) {}
+        function syncReadMute() {
+            if (typeof window !== 'undefined' && window.GameVerse && window.GameVerse.audio) {
+                return window.GameVerse.audio.isMuted();
+            }
+            try { return localStorage.getItem(MUTE_KEY) === '1' || localStorage.getItem('gameverseMuted') === '1'; } catch (_) { return muted; }
+        }
+        muted = syncReadMute();
 
         function ensure() {
+            muted = syncReadMute();
             if (muted) return null;
             if (!ctx) {
                 const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -925,10 +932,17 @@
         const PENTATONIC = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.5];
 
         return {
-            isMuted: () => muted,
+            isMuted: () => syncReadMute(),
             toggleMute() {
+                if (typeof window !== 'undefined' && window.GameVerse && window.GameVerse.audio) {
+                    muted = window.GameVerse.audio.toggleMute();
+                    return muted;
+                }
                 muted = !muted;
-                try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {}
+                try {
+                    localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+                    localStorage.setItem('gameverseMuted', muted ? '1' : '0');
+                } catch (_) {}
                 return muted;
             },
             jump() { tone(260, 520, 0.12, 'triangle', 0.09); },
@@ -998,6 +1012,8 @@
     const guideTabsEl = document.getElementById('platformer-guide-tabs');
     const guideBodyEl = document.getElementById('platformer-guide-body');
     const guideJumpBtn = document.getElementById('platformer-guide-jump');
+    const posterToolbarBtn = document.getElementById('platformer-poster');
+    const relicPosterBtn = document.getElementById('platformer-relic-poster');
     const tourLayerEl = document.getElementById('guide-tour-layer');
     const tourHoleEl = document.getElementById('guide-tour-hole');
     const tourRingEl = document.getElementById('guide-tour-ring');
@@ -1080,6 +1096,7 @@
     let activePowers = { magnet: 0, feather: 0, comet: 0, shield: false };
     let pendingRelicChoices = [];
     let choosingRelic = false;
+    let lastStageRank = null;
 
     let running = false;
     let paused = false;
@@ -1761,6 +1778,7 @@
         choosingRelic = true;
         const lang = getLang();
         const rank = computeStageRank(gotStars, totalStars, gotShards);
+        lastStageRank = rank;
         if (rank === 'S') {
             totalSRanks += 1;
             try { localStorage.setItem(SRANK_KEY, String(totalSRanks)); } catch (_) {}
@@ -3620,6 +3638,53 @@
     if (modeBlitzBtn) modeBlitzBtn.addEventListener('click', () => setGameMode('blitz'));
     if (modeDailyBtn) modeDailyBtn.addEventListener('click', () => setGameMode('daily'));
     if (muteBtn) muteBtn.addEventListener('click', () => { SoundFX.toggleMute(); updateButtons(); });
+
+    function openPlatformerPoster() {
+        if (!window.GameVerse || !window.GameVerse.poster || !level) return;
+        if (running && !paused && !finished && !levelClear && !choosingRelic) {
+            paused = true;
+            updateButtons();
+            updateStatus();
+        }
+        const lang = getLang();
+        const biome = BIOMES[level.theme % BIOMES.length];
+        const gotStars = level.stars.filter(s => s.got).length;
+        const totalStars = level.stars.length;
+        const gotShards = level.shards.filter(s => s.got).length;
+        const modeName = gameMode === 'daily'
+            ? (lang === 'zh' ? `每日星途 ${dailyDateKey.slice(5)}` : `Daily ${dailyDateKey.slice(5)}`)
+            : (gameMode === 'blitz' ? (lang === 'zh' ? '疾风 ×1.5' : 'Blitz ×1.5') : (lang === 'zh' ? '探索模式' : 'Voyage'));
+        const rankSeal = lastStageRank || (totalSRanks > 0 ? 'S' : '星');
+        const relicNames = Object.keys(runRelics).filter(id => runRelics[id] > 0).map(id => {
+            const m = RELIC_POOL.find(r => r.id === id);
+            return m ? `${m.icon}${lang === 'zh' ? m.nameZh : m.nameEn}` : '';
+        }).filter(Boolean);
+
+        window.GameVerse.poster.open({
+            slug: 'starbound-sprint',
+            kicker: `${lang === 'zh' ? '星光冲刺' : 'STARBOUND SPRINT'} · ${modeName}`,
+            title: lang === 'zh' ? '星途战绩实录' : 'Starbound Record',
+            subtitle: lang === 'zh'
+                ? `第 ${levelIndex} 关 · ${biome.nameZh} · ${level.archetype.nameZh}`
+                : `Stage ${levelIndex} · ${biome.nameEn} · ${level.archetype.nameEn}`,
+            seal: rankSeal,
+            heroLabel: lang === 'zh' ? '本局得分 / 历史最高' : 'RUN SCORE / BEST',
+            heroValue: String(Math.max(score, bestScore)),
+            heroUnit: lastStageRank ? (lang === 'zh' ? `${lastStageRank} 级评价` : `RANK ${lastStageRank}`) : (lang === 'zh' ? `S评×${totalSRanks}` : `S×${totalSRanks}`),
+            stats: [
+                { label: lang === 'zh' ? '最高关卡' : 'Best Stage', value: lang === 'zh' ? `第 ${bestStage} 关` : `Stage ${bestStage}`, accent: bestStage >= 3 },
+                { label: lang === 'zh' ? '本关用时' : 'Stage Time', value: `${stageElapsed.toFixed(1)}s` },
+                { label: lang === 'zh' ? '星光 / 星核' : 'Stars / Cores', value: `★${gotStars}/${totalStars} ◆${gotShards}/3`, accent: gotShards === 3 }
+            ],
+            note: relicNames.length
+                ? (lang === 'zh' ? `携行赐福：${relicNames.slice(0, 4).join(' · ')}` : `Relics: ${relicNames.slice(0, 4).join(' · ')}`)
+                : (lang === 'zh' ? `赐福图鉴 ${discoveredRelics.size}/${RELIC_POOL.length} · 累计 S 评 ${totalSRanks} 次` : `Codex ${discoveredRelics.size}/${RELIC_POOL.length} · ${totalSRanks} S-Ranks`)
+        });
+    }
+
+    if (posterToolbarBtn) posterToolbarBtn.addEventListener('click', openPlatformerPoster);
+    if (relicPosterBtn) relicPosterBtn.addEventListener('click', openPlatformerPoster);
+    document.addEventListener('gameverseMuteChanged', updateButtons);
 
     window.addEventListener('keydown', (e) => {
         if (choosingRelic) {

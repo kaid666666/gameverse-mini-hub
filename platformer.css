@@ -285,6 +285,31 @@ body.dark-theme .platformer-chip.is-chase-alert {
 
 .relic-report-copy {
     min-width: 0;
+    flex: 1 1 auto;
+}
+
+.relic-poster-btn {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.36rem;
+    padding: 0.4rem 0.78rem;
+    min-height: 36px;
+    font-size: 0.78rem;
+    background: rgba(246, 201, 94, 0.14);
+    border: 1px solid rgba(246, 201, 94, 0.45);
+    color: #fde68a;
+}
+
+.relic-poster-btn svg {
+    width: 14px;
+    height: 14px;
+}
+
+.relic-poster-btn:hover {
+    background: #f6c95e;
+    border-color: #f6c95e;
+    color: #131519;
 }
 
 .relic-modal-kicker {

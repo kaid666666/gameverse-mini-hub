@@ -323,7 +323,20 @@ const translations = {
         // 预览卡片内文本
         memory: '记忆',
         'memory match': '记忆配对',
-        seconds: '秒'
+        seconds: '秒',
+        // 全站静音与战绩印章海报
+        globalSoundOn: '全站音效已开启（点击静音）',
+        globalSoundOff: '全站已静音（点击开启音效）',
+        posterBtn: '战绩海报',
+        passportBtn: '生成战绩护照',
+        posterModalTitle: '战绩印章海报',
+        posterThemePaper: '宣纸典藏',
+        posterThemeObsidian: '曜石流金',
+        posterDownload: '下载高清 PNG',
+        posterCopy: '复制图片',
+        posterSaved: '已导出高清战绩海报 PNG',
+        posterCopied: '战绩海报已复制到剪贴板',
+        posterCopyFallback: '当前浏览器不支持直接复制图片，请点击左侧下载 PNG'
     },
     en: {
         home: 'Home',
@@ -648,7 +661,20 @@ const translations = {
         // Preview card text
         memory: 'Memory',
         'memory match': 'Memory Match',
-        seconds: 'seconds'
+        seconds: 'seconds',
+        // Site-wide audio & Record Seal Poster
+        globalSoundOn: 'Site audio on (click to mute)',
+        globalSoundOff: 'Site muted (click to unmute)',
+        posterBtn: 'Record Card',
+        passportBtn: 'Export Passport',
+        posterModalTitle: 'Studio Record Card',
+        posterThemePaper: 'Xuan Paper',
+        posterThemeObsidian: 'Obsidian Gold',
+        posterDownload: 'Download PNG',
+        posterCopy: 'Copy Image',
+        posterSaved: 'High-res PNG downloaded',
+        posterCopied: 'Record card copied to clipboard',
+        posterCopyFallback: 'Image clipboard unavailable — use Download PNG'
     }
 };
 
