@@ -32,6 +32,8 @@
         DASH_COOLDOWN: 0.52,
         COYOTE_TIME: 0.13,
         JUMP_BUFFER: 0.13,
+        LEDGE_SNAP_X: 7,
+        CORNER_MANTLE_Y: 11,
         INVULN_TIME: 1.4,
         HITSTOP_TIME: 0.042,
         PLAYER_W: 28,
@@ -45,6 +47,26 @@
     const SRANK_KEY = 'platformerSRanks';
     const MODE_KEY = 'platformerMode';
     const GUIDE_TOUR_KEY = 'platformerGuideTourSeen';
+    const DAILY_BEST_KEY = 'platformerDailyBest';
+    const GHOST_STORE_KEY = 'platformerGhostsV1';
+
+    function getDailyDateKey() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+    }
+
+    function computeDailySeed(dateStr) {
+        const str = `STARBOUND_DAILY:${dateStr || getDailyDateKey()}`;
+        let h = 0x811c9dc5;
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 0x01000193) >>> 0;
+        }
+        return h || 1337;
+    }
 
     // =========================================================================
     // 2. Five Stage Archetypes, Relics, Power-ups, Weather & 5 Biomes
@@ -327,6 +349,7 @@
         const rand = createRng(seed);
         const { theme, archetype } = pickStageBiomeAndArchetype(stage, runSeed || seed);
         const weather = pickStageWeather(stage, rand);
+        const isChase = stage % 3 === 0;
 
         const platforms = [];
         const stars = [];
@@ -501,14 +524,14 @@
 
             const roll = rand();
             let beatType = 'steps';
-            // Bias beat weights gently by stage archetype so each archetype keeps its distinct personality!
-            if (lastBeatType !== 'speed' && ((archetype.id === 'kineticSpeedway' && roll < 0.34) || roll < 0.14)) {
+            // Bias beat weights gently by stage archetype (and forward-momentum flow on Chase Climax stages!)
+            if (lastBeatType !== 'speed' && ((isChase && roll < 0.36) || (archetype.id === 'kineticSpeedway' && roll < 0.34) || roll < 0.14)) {
                 beatType = 'speed';
-            } else if (lastBeatType !== 'spring' && prev.baseY >= 325 && roll < 0.30) {
+            } else if (lastBeatType !== 'spring' && prev.baseY >= 325 && roll < (isChase ? 0.50 : 0.30)) {
                 beatType = 'spring';
             } else if (lastBeatType !== 'crumble' && roll >= 0.30 && roll < 0.45) {
                 beatType = 'crumble';
-            } else if (lastBeatType !== 'ferry' && (stage >= 2 || b > checkpointBeat) && roll >= 0.45 && roll < 0.60) {
+            } else if (!isChase && lastBeatType !== 'ferry' && (stage >= 2 || b > checkpointBeat) && roll >= 0.45 && roll < 0.60) {
                 beatType = 'ferry';
             } else if (lastBeatType !== 'guardian' && roll >= 0.60 && roll < 0.80) {
                 beatType = 'guardian';
@@ -759,11 +782,16 @@
             chests.push({ x: secretX + Math.round(secretW * 0.5) - 16, y: secretY - 26, w: 32, h: 26, opened: false, openAnim: 0, reward: randPowerType() });
         }
 
-        // Guarantee at least 1 Star-Ring & 1 Dash Crystal per stage
+        // Guarantee at least 1 Star-Ring & 1 Dash Crystal per stage (and extra ring on Chase Climax stages)
         if (!rings.length && mainPlats.length >= 5) {
             const a = mainPlats[1];
             const b = mainPlats[2];
             rings.push({ x: lerp(a.baseX + a.w, b.baseX, 0.5), y: clamp(Math.min(a.baseY, b.baseY) - 56, 90, 340), cooldown: 0, phase: 0.4 });
+        }
+        if (isChase && rings.length < 2 && mainPlats.length >= 7) {
+            const a = mainPlats[mainPlats.length - 3];
+            const b = mainPlats[mainPlats.length - 2];
+            rings.push({ x: lerp(a.baseX + a.w, b.baseX, 0.5), y: clamp(Math.min(a.baseY, b.baseY) - 58, 90, 340), cooldown: 0, phase: 1.5 });
         }
         if (crystals.length < 1 && mainPlats.length >= 5) {
             const a = mainPlats[3];
@@ -791,6 +819,14 @@
             theme,
             archetype,
             weather,
+            isChase,
+            storm: isChase ? {
+                active: true,
+                x: -175,
+                graceTimer: 1.75,
+                speed: 146 + Math.min(34, Math.floor(stage / 3) * 8),
+                pulse: 0
+            } : null,
             width: goalPlat.baseX + goalPlat.w + 220,
             platforms,
             stars,
@@ -842,7 +878,8 @@
     if (typeof module !== 'undefined' && module.exports) {
         module.exports = {
             WORLD_W, WORLD_H, FIXED_DT, PHYSICS, BIOMES, ARCHETYPES, WEATHERS, RELIC_POOL,
-            computeSafeGap, canReachPlatform, generateVerifiedLevel, verifyLevel
+            computeSafeGap, canReachPlatform, generateVerifiedLevel, verifyLevel,
+            getDailyDateKey, computeDailySeed
         };
     }
 
@@ -915,6 +952,9 @@
             checkpoint() { tone(523.25, 523.25, 0.14, 'triangle', 0.08, 0); tone(659.25, 659.25, 0.14, 'triangle', 0.08, 0.08); tone(783.99, 1046.5, 0.26, 'sine', 0.09, 0.16); },
             relic() { [587.33, 783.99, 1174.66].forEach((n, i) => tone(n, n * 1.02, 0.24, 'sine', 0.085, i * 0.07)); },
             hurt() { tone(220, 92, 0.2, 'sawtooth', 0.085); },
+            mantle() { tone(360, 540, 0.075, 'triangle', 0.055); },
+            stormWarn() { tone(115, 76, 0.24, 'sawtooth', 0.06); tone(180, 128, 0.2, 'triangle', 0.04, 0.03); },
+            ghostBeat() { tone(783.99, 1046.5, 0.16, 'sine', 0.085); tone(1046.5, 1568, 0.22, 'triangle', 0.07, 0.06); },
             clear() { [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => tone(n, n * 1.01, 0.24, 'triangle', 0.09, i * 0.085)); }
         };
     })();
@@ -928,6 +968,7 @@
     const muteBtn = document.getElementById('platformer-mute');
     const modeVoyageBtn = document.getElementById('platformer-mode-voyage');
     const modeBlitzBtn = document.getElementById('platformer-mode-blitz');
+    const modeDailyBtn = document.getElementById('platformer-mode-daily');
     const statusEl = document.getElementById('platformer-status');
     const levelEl = document.getElementById('platformer-level');
     const archEl = document.getElementById('platformer-archetype');
@@ -937,6 +978,7 @@
     const scoreEl = document.getElementById('platformer-score');
     const bestEl = document.getElementById('platformer-best');
     const livesEl = document.getElementById('platformer-lives');
+    const gamepadEl = document.getElementById('platformer-gamepad');
     const touchLeftBtn = document.getElementById('touch-left');
     const touchRightBtn = document.getElementById('touch-right');
     const touchJumpBtn = document.getElementById('touch-jump');
@@ -1014,8 +1056,11 @@
 
     const input = { left: false, right: false, jumpHeld: false, jumpBuffer: 0, dashBuffer: 0 };
     const keyMap = new Set();
+    const gpState = { left: false, right: false, jump: false, dash: false, start: false, dpadL: false, dpadR: false, relicIdx: 0, connected: false };
 
-    let gameMode = (localStorage.getItem(MODE_KEY) === 'blitz') ? 'blitz' : 'voyage';
+    const storedMode = localStorage.getItem(MODE_KEY);
+    let gameMode = (storedMode === 'blitz' || storedMode === 'daily') ? storedMode : 'voyage';
+    let dailyDateKey = getDailyDateKey();
     let level = null;
     let levelIndex = 1;
     let runSeed = 0;
@@ -1048,7 +1093,15 @@
     let hitstopTimer = 0;
     let shakeTime = 0;
     let shakeMag = 0;
+    let camRecoilX = 0;
+    let camRecoilY = 0;
     let nextLevelTimer = null;
+
+    let activeGhost = null;
+    let currentGhostRun = [];
+    let ghostSampleTimer = 0;
+    let ghostSplitDelta = null;
+    let trailEmitTimer = 0;
 
     let cameraX = 0;
     let particles = [];
@@ -1118,6 +1171,130 @@
         shakeTime = Math.max(shakeTime, duration);
     }
 
+    function addCamImpulse(ix, iy) {
+        camRecoilX = clamp(camRecoilX + (ix || 0), -14, 14);
+        camRecoilY = clamp(camRecoilY + (iy || 0), -10, 10);
+    }
+
+    function readDailyBest() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(DAILY_BEST_KEY) || 'null');
+            if (raw && raw.date === dailyDateKey) return raw;
+        } catch (_) {}
+        return { date: dailyDateKey, score: 0, stage: 1 };
+    }
+
+    function writeDailyBest(nextScore, nextStage) {
+        const cur = readDailyBest();
+        const updated = {
+            date: dailyDateKey,
+            score: Math.max(cur.score || 0, nextScore || 0),
+            stage: Math.max(cur.stage || 1, nextStage || 1)
+        };
+        try { localStorage.setItem(DAILY_BEST_KEY, JSON.stringify(updated)); } catch (_) {}
+        return updated;
+    }
+
+    function readGhostStore() {
+        try {
+            const raw = JSON.parse(localStorage.getItem(GHOST_STORE_KEY) || '{}');
+            return (raw && typeof raw === 'object') ? raw : {};
+        } catch (_) { return {}; }
+    }
+
+    function ghostStorageKey(stage) {
+        return gameMode === 'daily' ? `daily:${dailyDateKey}:s${stage}` : `${gameMode}:s${stage}`;
+    }
+
+    function loadGhostForStage(stage) {
+        const store = readGhostStore();
+        return store[ghostStorageKey(stage)] || null;
+    }
+
+    function saveGhostForStage(stage, cleared) {
+        if (!level || currentGhostRun.length < 4) return false;
+        const store = readGhostStore();
+        const key = ghostStorageKey(stage);
+        const prev = store[key];
+        const maxX = Math.round(player.x);
+        const curTime = Number(stageElapsed.toFixed(2));
+        let shouldReplace = false;
+        if (!prev) {
+            shouldReplace = true;
+        } else if (cleared && !prev.cleared) {
+            shouldReplace = true;
+        } else if (cleared && prev.cleared && curTime < prev.time) {
+            shouldReplace = true;
+        } else if (!cleared && !prev.cleared && maxX > (prev.maxX || 0) + 90) {
+            shouldReplace = true;
+        }
+        if (!shouldReplace) return false;
+
+        // Keep at most 12 entries (purge stale daily keys first)
+        const keys = Object.keys(store);
+        if (keys.length >= 12) {
+            const stale = keys.filter(k => k.startsWith('daily:') && !k.includes(dailyDateKey));
+            stale.forEach(k => delete store[k]);
+            while (Object.keys(store).length >= 12) {
+                delete store[Object.keys(store)[0]];
+            }
+        }
+        store[key] = {
+            seed: level.seed,
+            cleared: Boolean(cleared),
+            time: curTime,
+            maxX,
+            samples: currentGhostRun.slice(0, 650)
+        };
+        try { localStorage.setItem(GHOST_STORE_KEY, JSON.stringify(store)); } catch (_) {}
+        return Boolean(cleared && prev && prev.cleared && curTime < prev.time);
+    }
+
+    function sampleGhostAtTime(ghost, t) {
+        if (!ghost || !ghost.samples || ghost.samples.length < 2) return null;
+        const arr = ghost.samples;
+        if (t <= arr[0][0]) return { x: arr[0][1], y: arr[0][2], facing: arr[0][3], dash: arr[0][4] };
+        const last = arr[arr.length - 1];
+        if (t >= last[0]) return { x: last[1], y: last[2], facing: last[3], dash: last[4], done: true };
+        let lo = 0, hi = arr.length - 1;
+        while (lo + 1 < hi) {
+            const mid = (lo + hi) >> 1;
+            if (arr[mid][0] <= t) lo = mid;
+            else hi = mid;
+        }
+        const a = arr[lo], b = arr[hi];
+        const span = Math.max(0.001, b[0] - a[0]);
+        const f = clamp((t - a[0]) / span, 0, 1);
+        return {
+            x: lerp(a[1], b[1], f),
+            y: lerp(a[2], b[2], f),
+            facing: f < 0.5 ? a[3] : b[3],
+            dash: Boolean(a[4] || b[4])
+        };
+    }
+
+    function computeGhostSplitDelta(ghost, curX, curT) {
+        if (!ghost || !ghost.samples || ghost.samples.length < 2) return null;
+        if (ghost.seed === level.seed) {
+            for (let i = 1; i < ghost.samples.length; i++) {
+                const a = ghost.samples[i - 1], b = ghost.samples[i];
+                if (b[1] >= curX && a[1] <= curX) {
+                    const span = Math.max(1, b[1] - a[1]);
+                    const gTime = lerp(a[0], b[0], clamp((curX - a[1]) / span, 0, 1));
+                    return curT - gTime;
+                }
+            }
+            const last = ghost.samples[ghost.samples.length - 1];
+            if (curX > last[1]) return curT - last[0];
+            return null;
+        }
+        if (ghost.cleared && level.goal) {
+            const prog = clamp((curX - level.spawn.x) / Math.max(1, level.goal.x - level.spawn.x), 0.05, 1);
+            return curT - ghost.time * prog;
+        }
+        return null;
+    }
+
     function syncScarfImmediate() {
         const anchorX = player.x + player.w * 0.5 - player.facing * 5;
         const anchorY = player.y + 17;
@@ -1135,6 +1312,10 @@
         if (modeBlitzBtn) {
             modeBlitzBtn.classList.toggle('active', gameMode === 'blitz');
             modeBlitzBtn.setAttribute('aria-pressed', String(gameMode === 'blitz'));
+        }
+        if (modeDailyBtn) {
+            modeDailyBtn.classList.toggle('active', gameMode === 'daily');
+            modeDailyBtn.setAttribute('aria-pressed', String(gameMode === 'daily'));
         }
     }
 
@@ -1192,7 +1373,10 @@
         comet: `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="14" fill="#fbbf24" opacity="0.22"/><circle cx="18" cy="18" r="10.5" fill="#141925" stroke="#fbbf24" stroke-width="2.2"/><path d="M20 10l-7 9h5l-2 7 7-9h-5l2-7Z" fill="#fbbf24"/></svg>`,
         patrol: `<svg viewBox="0 0 36 36" fill="none"><ellipse cx="13" cy="29" rx="3.8" ry="2" fill="#3b242c"/><ellipse cx="23" cy="29" rx="3.8" ry="2" fill="#3b242c"/><path d="M11 13l-2.5-5 5 3.5M25 13l2.5-5-5 3.5" fill="#ffd18c"/><rect x="7" y="10" width="22" height="18" rx="8" fill="#d94f45"/><circle cx="14.5" cy="19" r="3" fill="#fff"/><circle cx="22.5" cy="19" r="3" fill="#fff"/><circle cx="15.4" cy="19" r="1.4" fill="#1e272e"/><circle cx="23.4" cy="19" r="1.4" fill="#1e272e"/></svg>`,
         hopper: `<svg viewBox="0 0 36 36" fill="none"><rect x="7" y="12" width="22" height="17" rx="9" fill="#10b981"/><rect x="9" y="13" width="18" height="6" rx="4" fill="#34d399" opacity="0.55"/><circle cx="14" cy="20" r="2.8" fill="#fff"/><circle cx="22" cy="20" r="2.8" fill="#fff"/><circle cx="14.8" cy="20" r="1.3" fill="#064e3b"/><circle cx="22.8" cy="20" r="1.3" fill="#064e3b"/><path d="M18 6v4m0-4-2.5 2.5M18 6l2.5 2.5" stroke="#6ee7b7" stroke-width="1.8" stroke-linecap="round"/></svg>`,
-        wisp: `<svg viewBox="0 0 36 36" fill="none"><path d="M12 18L4 12l4 9M24 18l8-6-4 9" fill="#7c3aed"/><circle cx="18" cy="18" r="8" fill="#5b21b6"/><circle cx="15" cy="17.5" r="2" fill="#fde047"/><circle cx="21" cy="17.5" r="2" fill="#fde047"/></svg>`
+        wisp: `<svg viewBox="0 0 36 36" fill="none"><path d="M12 18L4 12l4 9M24 18l8-6-4 9" fill="#7c3aed"/><circle cx="18" cy="18" r="8" fill="#5b21b6"/><circle cx="15" cy="17.5" r="2" fill="#fde047"/><circle cx="21" cy="17.5" r="2" fill="#fde047"/></svg>`,
+        storm: `<svg viewBox="0 0 36 36" fill="none"><path d="M4 4h16c4 6-3 10 2 15s-2 9 1 13H4V4Z" fill="#dc2626" opacity="0.88"/><path d="M18 5c5 5-2 10 3 15s-3 8 1 11" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round"/><circle cx="27" cy="12" r="2.2" fill="#fca5a5"/><circle cx="30" cy="22" r="1.8" fill="#fde047"/><circle cx="25" cy="28" r="1.6" fill="#fb923c"/></svg>`,
+        daily: `<svg viewBox="0 0 36 36" fill="none"><rect x="5" y="7" width="26" height="24" rx="5" fill="#1e293b" stroke="#f59e0b" stroke-width="2"/><path d="M5 14h26" stroke="#f59e0b" stroke-width="1.8"/><path d="M12 5v4M24 5v4" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/><path d="M18 17l2.1 4.2 4.6.7-3.3 3.2.8 4.6L18 27.5l-4.2 2.2.8-4.6-3.3-3.2 4.6-.7L18 17Z" fill="#67e8f9" opacity="0.88"/></svg>`,
+        gamepad: `<svg viewBox="0 0 36 36" fill="none"><rect x="5" y="11" width="26" height="15" rx="7.5" fill="#1e293b" stroke="#5eead4" stroke-width="2"/><path d="M11 18.5h6M14 15.5v6" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/><circle cx="24" cy="17" r="1.7" fill="#fbbf24"/><circle cx="27" cy="20" r="1.7" fill="#67e8f9"/></svg>`
     };
 
     const GUIDE_SECTIONS_DATA = [
@@ -1206,7 +1390,10 @@
             items: [
                 { icon: 'jump', nameZh: '可变跳 · 二段跳 · 滑翔', nameEn: 'Variable Jump & Glide', tagZh: 'Space / W', tagEn: 'Space / W', descZh: '轻按短跳、长按高跳，空中可二段跳；拥有疾风羽翼或御风披风时，下落长按即可轻盈滑翔。', descEn: 'Tap for a hop, hold for height, tap mid-air to double-jump; hold while falling with Feather/Cloak to glide.' },
                 { icon: 'dash', nameZh: '星光冲刺', nameEn: 'Star-Dash', tagZh: 'Shift / K / X', tagEn: 'Shift / K / X', descZh: '无重力极速横冲并自带无敌，可直接撞碎怪物！落地、弹簧、踩怪或触碰充能星晶立刻刷新。', descEn: 'Zero-gravity burst with invulnerability that smashes enemies! Refreshes on ground, spring, stomp, or crystal.' },
-                { icon: 'rank', nameZh: '双模式 & S/A/B 评级', nameEn: 'Modes & S/A/B Rank', tagZh: '探索 / 疾风', tagEn: 'Voyage / Blitz', descZh: '疾风模式提速且得分 ×1.5；每关按星光、3 枚星核、无伤与用时评定 S/A/B 徽章。', descEn: 'Blitz grants faster pace & ×1.5 score; stages award S/A/B ranks for stars, 3 shards, no-hit, and speed.' }
+                { icon: 'rank', nameZh: '三模式 & S/A/B 评级', nameEn: '3 Modes & S/A/B Rank', tagZh: '探索 / 疾风 / 每日', tagEn: 'Voyage / Blitz / Daily', descZh: '疾风模式提速且得分 ×1.5；每日星途采用当日固定种子并支持与个人最佳幽灵残影同屏竞速。', descEn: 'Blitz adds speed & ×1.5 score; Daily Run locks today’s seed and races your own Ghost Replay.' },
+                { icon: 'daily', nameZh: '每日星途 & 幽灵残影', nameEn: 'Daily Run & Ghost Replay', tagZh: '实时分段差', tagEn: 'LIVE SPLITS', descZh: '同日所有开局地图与赐福池一致；重开即召唤上一把个人最佳幽灵残影同屏陪跑，左上角实时显示领先/落后秒数。', descEn: 'Same seed and Relic drafts all day; replays spawn your personal-best Ghost Runner with live split deltas.' },
+                { icon: 'storm', nameZh: '星尘风暴追逐高潮', nameEn: 'Stardust Storm Chase', tagZh: '每第 3 关', tagEn: 'STAGE 3n', descZh: '每逢第 3 / 6 / 9 关触发！猩红星尘风暴从左侧高速推进，一路借星轨与星环狂飙脱险可获 +180 风暴逃逸奖！', descEn: 'Triggers every 3rd stage! Outrun the advancing crimson Stardust Storm via boost strips & rings for +180 bonus.' },
+                { icon: 'gamepad', nameZh: '手感容错 & 手柄直连', nameEn: 'Ledge Assist & Gamepad', tagZh: '即插即用', tagEn: 'PLUG & PLAY', descZh: '内置落脚边缘吸附、平台边角顺滑登台、命中顿帧与方向镜震；插上 Xbox/PS/Switch 手柄即可直接畅玩。', descEn: 'Includes toe-snap ledge forgiveness, corner mantling, impact hit-stop, and native Xbox/PS/Switch controller support.' }
             ]
         },
         {
@@ -1365,17 +1552,21 @@
         const gotShards = level ? level.shards.filter(s => s.got).length : 0;
         const lang = getLang();
         document.title = `GameVerse - ${tr('platformerTitle', '星光冲刺', 'Starbound Sprint')}`;
-        const sig = `${lang}|${gameMode}|${levelIndex}|${level ? level.theme : 0}|${level ? level.archetype.id : ''}|${level ? level.weather.id : ''}|${gotStars}/${totalStars}|${gotShards}|${score}|${bestScore}|${lives}|${activePowers.shield ? 1 : 0}`;
+        const sig = `${lang}|${gameMode}|${levelIndex}|${level ? level.theme : 0}|${level ? level.archetype.id : ''}|${level && level.isChase ? 1 : 0}|${level ? level.weather.id : ''}|${gotStars}/${totalStars}|${gotShards}|${score}|${bestScore}|${lives}|${activePowers.shield ? 1 : 0}|${gpState.connected ? 1 : 0}`;
         if (!force && sig === lastHudSignature) return;
         lastHudSignature = sig;
 
         if (levelEl && level) {
             const biome = BIOMES[level.theme % BIOMES.length];
             const stageTxt = formatStr(tr('platformerLevel', '第 {level} 关', 'Stage {level}'), { level: levelIndex });
-            levelEl.textContent = `${stageTxt} · ${lang === 'zh' ? biome.nameZh : biome.nameEn}`;
+            const dailyTag = gameMode === 'daily' ? ` · ${dailyDateKey.slice(5)}` : '';
+            levelEl.textContent = `${stageTxt} · ${lang === 'zh' ? biome.nameZh : biome.nameEn}${dailyTag}`;
         }
         if (archEl && level) {
-            archEl.textContent = `❖ ${lang === 'zh' ? level.archetype.nameZh : level.archetype.nameEn}`;
+            archEl.classList.toggle('is-chase-alert', Boolean(level.isChase));
+            archEl.textContent = level.isChase
+                ? `${tr('platformerChaseTag', '⚡ 风暴追逐', '⚡ STORM CHASE')} · ${lang === 'zh' ? level.archetype.nameZh : level.archetype.nameEn}`
+                : `❖ ${lang === 'zh' ? level.archetype.nameZh : level.archetype.nameEn}`;
         }
         if (weatherEl && level) {
             weatherEl.textContent = `☄ ${lang === 'zh' ? level.weather.nameZh : level.weather.nameEn}`;
@@ -1383,11 +1574,22 @@
         if (starsEl) starsEl.textContent = `★ ${gotStars}/${totalStars}`;
         if (shardsEl) shardsEl.textContent = `◆ ${gotShards}/3`;
         if (scoreEl) scoreEl.textContent = formatStr(tr('scoreLabel', '得分：{score}', 'Score: {score}'), { score });
-        if (bestEl) bestEl.textContent = formatStr(tr('bestLabel', '最高分：{score}', 'Best: {score}'), { score: bestScore });
+        if (bestEl) {
+            if (gameMode === 'daily') {
+                const db = readDailyBest();
+                bestEl.textContent = lang === 'zh' ? `今日最佳：${db.score}` : `Daily Best: ${db.score}`;
+            } else {
+                bestEl.textContent = formatStr(tr('bestLabel', '最高分：{score}', 'Best: {score}'), { score: bestScore });
+            }
+        }
         if (livesEl) {
             const hearts = lives > 0 ? '♥'.repeat(Math.min(6, lives)) : '♡';
             livesEl.textContent = activePowers.shield ? `${hearts} ◈` : hearts;
             livesEl.setAttribute('aria-label', formatStr(tr('platformerLives', '生命：{lives}', 'Lives: {lives}'), { lives }));
+        }
+        if (gamepadEl) {
+            gamepadEl.hidden = !gpState.connected;
+            if (gpState.connected) gamepadEl.textContent = `🎮 ${tr('platformerGamepadReady', '手柄已连接', 'Gamepad')}`;
         }
         updateLoadoutStrip();
     }
@@ -1435,6 +1637,9 @@
             bestScore = score;
             writeBest(bestScore);
         }
+        if (gameMode === 'daily') {
+            writeDailyBest(score, levelIndex);
+        }
         if (fxX != null && fxY != null) addFloatText(fxX, fxY, label || `+${finalPts}`, color || '#ffe985');
         updateHud();
     }
@@ -1465,6 +1670,10 @@
         player.boostTimer = 0; player.gliding = false;
         player.invuln = withInvuln ? PHYSICS.INVULN_TIME : 0;
         player.scaleX = 1; player.scaleY = 1;
+        if (level && level.storm) {
+            level.storm.x = Math.min(level.storm.x, player.spawnX - 245);
+            level.storm.graceTimer = Math.max(level.storm.graceTimer, 1.15);
+        }
         cameraX = clamp(player.x - WORLD_W * 0.34, 0, Math.max(0, level.width - WORLD_W));
         syncScarfImmediate();
     }
@@ -1475,6 +1684,7 @@
             bestStage = stage;
             try { localStorage.setItem(BEST_STAGE_KEY, String(bestStage)); } catch (_) {}
         }
+        if (gameMode === 'daily') writeDailyBest(score, stage);
         player.spawnX = level.spawn.x;
         player.spawnY = level.spawn.y;
         if (relicCount('stageShield') > 0) activePowers.shield = true;
@@ -1482,9 +1692,14 @@
         combo = 0; comboTimer = 0;
         stageElapsed = 0;
         stageDamaged = false;
-        stageIntroTimer = 2.6;
+        stageIntroTimer = level.isChase ? 3.1 : 2.6;
         meteorTimer = 2.2;
+        activeGhost = loadGhostForStage(stage);
+        currentGhostRun = [[0, Math.round(level.spawn.x), Math.round(level.spawn.y), 1, 0]];
+        ghostSampleTimer = 0;
+        ghostSplitDelta = null;
         resetPlayerToSpawn(false);
+        if (level.isChase) SoundFX.stormWarn();
         updateHud(true);
     }
 
@@ -1551,9 +1766,13 @@
             try { localStorage.setItem(SRANK_KEY, String(totalSRanks)); } catch (_) {}
         }
 
-        const shuffled = RELIC_POOL.slice().sort(() => Math.random() - 0.5);
-        shuffled.sort((a, b) => (relicCount(a.id) > 0 ? 1 : 0) - (relicCount(b.id) > 0 ? 1 : 0) + (Math.random() - 0.5) * 0.9);
+        const draftRand = gameMode === 'daily'
+            ? createRng((runSeed ^ Math.imul(levelIndex, 0x9e3779b1)) >>> 0)
+            : Math.random;
+        const shuffled = RELIC_POOL.slice().sort(() => draftRand() - 0.5);
+        shuffled.sort((a, b) => (relicCount(a.id) > 0 ? 1 : 0) - (relicCount(b.id) > 0 ? 1 : 0) + (draftRand() - 0.5) * 0.9);
         pendingRelicChoices = shuffled.slice(0, 3);
+        gpState.relicIdx = 0;
 
         const nextStage = levelIndex + 1;
         const preview = generateVerifiedLevel(nextStage, runSeed);
@@ -1564,9 +1783,15 @@
             relicRankBadgeEl.className = `relic-rank-badge rank-${rank.toLowerCase()}`;
         }
         if (relicKickerEl) {
+            const splitNote = (ghostSplitDelta != null && activeGhost && activeGhost.cleared)
+                ? ` · ${ghostSplitDelta <= 0 ? `领先残影 ${Math.abs(ghostSplitDelta).toFixed(1)}s` : `落后残影 +${ghostSplitDelta.toFixed(1)}s`}`
+                : '';
+            const splitNoteEn = (ghostSplitDelta != null && activeGhost && activeGhost.cleared)
+                ? ` · ${ghostSplitDelta <= 0 ? `-${Math.abs(ghostSplitDelta).toFixed(1)}s vs Ghost` : `+${ghostSplitDelta.toFixed(1)}s vs Ghost`}`
+                : '';
             relicKickerEl.textContent = lang === 'zh'
-                ? `第 ${levelIndex} 关结算 · 用时 ${stageElapsed.toFixed(1)}s${stageDamaged ? '' : ' · 无伤通关'}`
-                : `STAGE ${levelIndex} CLEAR · ${stageElapsed.toFixed(1)}s${stageDamaged ? '' : ' · NO HIT'}`;
+                ? `第 ${levelIndex} 关结算 · 用时 ${stageElapsed.toFixed(1)}s${stageDamaged ? '' : ' · 无伤通关'}${splitNote}`
+                : `STAGE ${levelIndex} CLEAR · ${stageElapsed.toFixed(1)}s${stageDamaged ? '' : ' · NO HIT'}${splitNoteEn}`;
         }
         if (relicTitleEl) {
             relicTitleEl.textContent = lang === 'zh' ? '任选一件星辉赐福带入下一关' : 'Choose 1 Star Relic for the Next Stage';
@@ -1577,9 +1802,14 @@
                 : `Stars ★ ${gotStars}/${totalStars}  ·  Star-Cores ◆ ${gotShards}/3  ·  Score ${score}`;
         }
         if (relicPreviewEl) {
-            relicPreviewEl.textContent = lang === 'zh'
-                ? `下一关：第 ${nextStage} 关 · ${nextBiome.nameZh} · ${preview.archetype.nameZh} · 天象「${preview.weather.nameZh}」`
-                : `Next: Stage ${nextStage} · ${nextBiome.nameEn} · ${preview.archetype.nameEn} · ${preview.weather.nameEn}`;
+            relicPreviewEl.classList.toggle('is-chase', Boolean(preview.isChase));
+            relicPreviewEl.textContent = preview.isChase
+                ? (lang === 'zh'
+                    ? `⚡ 高潮预警：第 ${nextStage} 关「星尘风暴追逐」· ${nextBiome.nameZh} · ${preview.archetype.nameZh}`
+                    : `⚡ CLIMAX: Stage ${nextStage} Stardust Storm Chase · ${nextBiome.nameEn} · ${preview.archetype.nameEn}`)
+                : (lang === 'zh'
+                    ? `下一关：第 ${nextStage} 关 · ${nextBiome.nameZh} · ${preview.archetype.nameZh} · 天象「${preview.weather.nameZh}」`
+                    : `Next: Stage ${nextStage} · ${nextBiome.nameEn} · ${preview.archetype.nameEn} · ${preview.weather.nameEn}`);
         }
         if (relicHintEl) {
             relicHintEl.textContent = lang === 'zh'
@@ -1616,7 +1846,10 @@
     function newGame(autoStart) {
         clearTimeout(nextLevelTimer);
         hideRelicOverlay();
-        runSeed = Math.floor(Math.random() * 0xffffffff);
+        dailyDateKey = getDailyDateKey();
+        runSeed = gameMode === 'daily'
+            ? computeDailySeed(dailyDateKey)
+            : Math.floor(Math.random() * 0xffffffff);
         levelIndex = 1;
         score = 0;
         maxLives = gameMode === 'blitz' ? 2 : 3;
@@ -1632,6 +1865,8 @@
         hitstopTimer = 0;
         shakeTime = 0;
         shakeMag = 0;
+        camRecoilX = 0;
+        camRecoilY = 0;
         input.jumpBuffer = 0;
         input.dashBuffer = 0;
         loadStage(levelIndex);
@@ -1641,7 +1876,7 @@
     }
 
     function setGameMode(nextMode) {
-        if (nextMode !== 'voyage' && nextMode !== 'blitz') return;
+        if (nextMode !== 'voyage' && nextMode !== 'blitz' && nextMode !== 'daily') return;
         if (gameMode === nextMode) return;
         gameMode = nextMode;
         try { localStorage.setItem(MODE_KEY, gameMode); } catch (_) {}
@@ -1704,6 +1939,7 @@
         updateHud(true);
 
         if (lives <= 0) {
+            saveGhostForStage(levelIndex, false);
             finished = true; running = false; paused = false;
             spawnParticles(player.x + player.w * 0.5, player.y + player.h * 0.5, '#ff7675', 18, 220, 0.5);
             updateButtons(); updateStatus(); return;
@@ -1727,12 +1963,13 @@
     function defeatEnemy(enemy, viaDash) {
         enemy.dead = true;
         enemy.squish = 1;
-        hitstopTimer = PHYSICS.HITSTOP_TIME;
+        hitstopTimer = viaDash ? 0.048 : 0.038;
         combo = Math.min(10, combo + 1);
         comboTimer = 2.6 + relicCount('comboCore') * 1.6;
         const pts = (viaDash ? 35 : 25) * combo;
         SoundFX.stomp();
         addShake(viaDash ? 5.5 : 4.5, 0.14);
+        addCamImpulse(viaDash ? -player.facing * 7.5 : 0, viaDash ? 0 : 6);
         const ex = enemy.x + enemy.w * 0.5;
         const ey = enemy.y + enemy.h * 0.5;
         spawnRing(ex, ey, viaDash ? '#67e8f9' : '#ffb899', viaDash ? 46 : 36);
@@ -1845,6 +2082,7 @@
             input.dashBuffer = 0;
             SoundFX.dash();
             addShake(3.2, 0.1);
+            addCamImpulse(-player.dashDir * 5.8, 0);
             spawnRing(player.x + player.w * 0.5, player.y + player.h * 0.5, '#67e8f9', 36);
             spawnParticles(player.x + player.w * 0.5, player.y + player.h * 0.5, '#a5f3fc', 11, 165, 0.04);
         }
@@ -1852,11 +2090,20 @@
         if (player.dashTimer > 0) {
             player.dashTimer = Math.max(0, player.dashTimer - dt);
             player.vy = 0;
-            if (Math.random() < 0.65) {
-                dashGhosts.push({ x: player.x, y: player.y, facing: player.facing, life: 0.22, maxLife: 0.22, color: activePowers.comet > 0 ? '#fbbf24' : '#67e8f9' });
+            trailEmitTimer -= dt;
+            if (trailEmitTimer <= 0) {
+                trailEmitTimer = 0.022;
+                dashGhosts.push({ x: player.x, y: player.y, facing: player.facing, life: 0.24, maxLife: 0.24, color: activePowers.comet > 0 ? '#fbbf24' : '#67e8f9' });
             }
             if (player.dashTimer === 0) player.vx = clamp(player.vx * 0.55, -maxMoveSpeed, maxMoveSpeed);
         } else {
+            if ((player.boostTimer > 0 || activePowers.comet > 0) && Math.abs(player.vx) > 260) {
+                trailEmitTimer -= dt;
+                if (trailEmitTimer <= 0) {
+                    trailEmitTimer = 0.048;
+                    dashGhosts.push({ x: player.x, y: player.y, facing: player.facing, life: 0.18, maxLife: 0.18, color: activePowers.comet > 0 ? '#fbbf24' : '#fde047' });
+                }
+            }
             // Boost runways gently propel forward even while cruising
             const effectiveDir = dir !== 0 ? dir : (player.onGround && player.groundPlat && player.groundPlat.kind === 'boost' ? 1 : 0);
             if (effectiveDir !== 0) {
@@ -1918,11 +2165,17 @@
             if (p.kind === 'crumble' && p.crumbleState === 'broken') continue;
             const prevPlatTop = p.y - p.dy;
             const currPlatTop = p.y;
-            if (!(player.x + player.w - 3 > p.x && player.x + 3 < p.x + p.w)) continue;
+            const strictOverlapX = player.x + player.w - 3 > p.x && player.x + 3 < p.x + p.w;
+            const snapOverlapX = !strictOverlapX && player.x + player.w + PHYSICS.LEDGE_SNAP_X > p.x && player.x - PHYSICS.LEDGE_SNAP_X < p.x + p.w;
 
-            const ridingThis = wasOnGround && prevGroundPlat === p && player.vy >= 0;
-            const landingFromAir = player.vy >= Math.min(0, p.dy / dt) - 25 && prevBottom <= prevPlatTop + 7 && player.y + player.h >= currPlatTop - 1;
+            const ridingThis = strictOverlapX && wasOnGround && prevGroundPlat === p && player.vy >= 0;
+            const landingFromAir = (strictOverlapX || snapOverlapX) && player.vy >= Math.min(0, p.dy / dt) - 25 && prevBottom <= prevPlatTop + 8 && player.y + player.h >= currPlatTop - 1;
             if (ridingThis || landingFromAir) {
+                // Celeste-style Toe-Snap Ledge Forgiveness: if barely grazing corner while landing, nudge smoothly onto lip
+                if (snapOverlapX && !strictOverlapX) {
+                    if (player.x + player.w * 0.5 < p.x) player.x = p.x - player.w + 8;
+                    else player.x = p.x + p.w - 8;
+                }
                 player.y = currPlatTop - player.h;
                 player.vy = 0; player.onGround = true; player.groundPlat = p;
                 player.coyote = PHYSICS.COYOTE_TIME; player.airJumps = maxAirJumps();
@@ -1939,6 +2192,29 @@
                     spawnDust(player.x + player.w * 0.5, currPlatTop, 6, 130 * strength);
                 }
                 break;
+            }
+        }
+
+        // Corner Mantle Forgiveness: if clipping the top 11px lip of a ledge horizontally, vault cleanly onto top!
+        if (!player.onGround && player.vy >= -95 && Math.abs(player.vx) > 75) {
+            const pFoot = player.y + player.h;
+            for (const p of level.platforms) {
+                if (p.kind === 'crumble' && p.crumbleState === 'broken') continue;
+                if (pFoot > p.y && pFoot <= p.y + PHYSICS.CORNER_MANTLE_Y) {
+                    const hitLeftLip = player.vx > 0 && player.x + player.w >= p.x - 2 && player.x + player.w <= p.x + 12;
+                    const hitRightLip = player.vx < 0 && player.x <= p.x + p.w + 2 && player.x >= p.x + p.w - 12;
+                    if (hitLeftLip || hitRightLip) {
+                        player.x = hitLeftLip ? p.x + 2 : p.x + p.w - player.w - 2;
+                        player.y = p.y - player.h;
+                        player.vy = 0; player.onGround = true; player.groundPlat = p;
+                        player.coyote = PHYSICS.COYOTE_TIME; player.airJumps = maxAirJumps();
+                        player.dashReady = true; player.gliding = false;
+                        player.scaleX = 1.16; player.scaleY = 0.86;
+                        SoundFX.mantle();
+                        spawnDust(player.x + player.w * 0.5, p.y, 4, 90);
+                        break;
+                    }
+                }
             }
         }
 
@@ -1984,7 +2260,9 @@
                 player.dashReady = true; player.airJumps = maxAirJumps();
                 player.boostTimer = 0.45;
                 player.scaleX = 1.28; player.scaleY = 0.76;
+                hitstopTimer = 0.026;
                 SoundFX.ring(); addShake(3.5, 0.12);
+                addCamImpulse(-(player.facing || 1) * 5.2, 4);
                 spawnRing(rg.x, rg.y, '#fcd34d', 52);
                 spawnParticles(rg.x, rg.y, '#67e8f9', 14, 195, 0.08);
                 addScore(35, rg.x, rg.y - 18, tr('platformerRingBoost', '星环加速 +35', 'Ring Boost +35'), '#67e8f9');
@@ -2005,7 +2283,9 @@
                 player.onGround = false; player.groundPlat = null;
                 player.dashReady = true; player.airJumps = maxAirJumps();
                 syncScarfImmediate();
+                hitstopTimer = 0.024;
                 SoundFX.portal(); addShake(4, 0.14);
+                addCamImpulse(-5, 3);
                 spawnRing(pt.bx, pt.by, '#fbbf24', 56);
                 spawnParticles(pt.bx, pt.by, '#fde68a', 18, 200, 0.05);
                 addScore(30, pt.bx, pt.by - 20, tr('platformerPortalWarp', '星门折跃 +30', 'Star Warp +30'), '#fbbf24');
@@ -2157,20 +2437,86 @@
             }
         }
 
+        // 7b. Stardust Storm Chase Climax (Every 3rd Stage!)
+        if (level.storm && level.storm.active) {
+            const st = level.storm;
+            st.pulse += dt * 5;
+            if (st.graceTimer > 0) {
+                st.graceTimer = Math.max(0, st.graceTimer - dt);
+            } else {
+                const baseChase = (gameMode === 'blitz' ? 168 : 146) + Math.min(34, Math.floor(levelIndex / 3) * 8);
+                const lead = player.x - st.x;
+                let chaseSpeed = baseChase;
+                if (lead > 480) chaseSpeed *= 1.42;
+                else if (lead < 150) chaseSpeed *= 0.84;
+                st.x = Math.min(level.goal.x - 110, st.x + chaseSpeed * dt);
+
+                if (st.x >= player.x + 6) {
+                    if (activePowers.shield) {
+                        activePowers.shield = false;
+                        player.invuln = PHYSICS.INVULN_TIME * 0.9;
+                        player.vx = 385;
+                        player.vy = -270;
+                        player.onGround = false; player.groundPlat = null;
+                        st.x = Math.max(-175, player.x - 260);
+                        st.graceTimer = 0.75;
+                        SoundFX.shieldBreak();
+                        addShake(6, 0.18);
+                        addCamImpulse(-8, 0);
+                        spawnRing(player.x + player.w * 0.5, player.y + player.h * 0.5, '#7dd3fc', 64);
+                        addFloatText(player.x + player.w * 0.5, player.y - 16, tr('platformerStormPush', '护盾击退风暴！', 'Shield Pushed Storm!'), '#7dd3fc');
+                        updateHud(true);
+                    } else {
+                        st.x = Math.max(-175, player.x - 270);
+                        st.graceTimer = 0.75;
+                        damagePlayer(false, 1);
+                        return;
+                    }
+                }
+            }
+        }
+
+        // 7c. Ghost Replay Trajectory Recording (10 Hz) & Live Split Delta
+        ghostSampleTimer += dt;
+        if (ghostSampleTimer >= 0.10) {
+            ghostSampleTimer -= 0.10;
+            if (currentGhostRun.length < 650) {
+                currentGhostRun.push([
+                    Number(stageElapsed.toFixed(2)),
+                    Math.round(player.x),
+                    Math.round(player.y),
+                    player.facing,
+                    player.dashTimer > 0 ? 1 : 0
+                ]);
+            }
+            if (activeGhost) {
+                ghostSplitDelta = computeGhostSplitDelta(activeGhost, player.x, stageElapsed);
+            }
+        }
+
         // Goal Beacon -> Rank Report & Star Relic Draft!
         if (rectsOverlap(player, { x: level.goal.x - 6, y: level.goal.y, w: level.goal.w + 12, h: level.goal.h })) {
             levelClear = true; running = false; level.goal.litAnim = 1;
+            currentGhostRun.push([Number(stageElapsed.toFixed(2)), Math.round(player.x), Math.round(player.y), player.facing, 0]);
+            if (activeGhost) ghostSplitDelta = computeGhostSplitDelta(activeGhost, level.goal.x, stageElapsed);
+            const beatGhost = saveGhostForStage(levelIndex, true);
+
             const gotStars = level.stars.filter(s => s.got).length;
             const totalStars = level.stars.length;
             const gotShards = level.shards.filter(s => s.got).length;
-            const clearBonus = 100 + (gotStars === totalStars ? 120 : 0) + (gotShards === 3 ? 250 : 0) + (!stageDamaged ? 80 : 0);
+            const stormBonus = level.isChase ? 180 : 0;
+            const clearBonus = 100 + stormBonus + (gotStars === totalStars ? 120 : 0) + (gotShards === 3 ? 250 : 0) + (!stageDamaged ? 80 : 0);
             if (levelIndex % 2 === 0 && lives < maxLives) lives += 1;
 
+            if (beatGhost) SoundFX.ghostBeat();
             SoundFX.clear(); addShake(4.5, 0.22);
             spawnRing(level.goal.x + level.goal.w * 0.5, level.goal.y + 24, '#ffe885', 86);
             spawnParticles(level.goal.x + level.goal.w * 0.5, level.goal.y + 24, '#ffe066', 32, 260, 0.2);
             spawnParticles(level.goal.x + level.goal.w * 0.5, level.goal.y + 42, '#99f3ff', 20, 210, 0.18);
             const allTag = tr('platformerAllStars', '全收集', 'ALL');
+            if (level.isChase) {
+                addFloatText(level.goal.x + 20, level.goal.y - 36, tr('platformerStormBonus', '风暴逃逸 +180', 'Storm Escape +180'), '#fda4af');
+            }
             addScore(clearBonus, level.goal.x + 20, level.goal.y - 12, (gotStars === totalStars || gotShards === 3) ? `+${clearBonus} ★${allTag}` : `+${clearBonus}`);
             updateButtons(); updateStatus();
 
@@ -2199,6 +2545,10 @@
 
     function updateVisualEffects(dt) {
         if (shakeTime > 0) { shakeTime = Math.max(0, shakeTime - dt); if (shakeTime === 0) shakeMag = 0; }
+        camRecoilX = lerp(camRecoilX, 0, Math.min(1, dt * 16));
+        camRecoilY = lerp(camRecoilY, 0, Math.min(1, dt * 16));
+        if (Math.abs(camRecoilX) < 0.05) camRecoilX = 0;
+        if (Math.abs(camRecoilY) < 0.05) camRecoilY = 0;
         player.blinkTimer -= dt;
         if (player.blinkTimer <= -0.14) player.blinkTimer = 2.4 + Math.random() * 2.8;
 
@@ -2745,10 +3095,128 @@
         ctx.closePath(); ctx.fill(); ctx.restore();
     }
 
+    function drawGhostRunner() {
+        if (!activeGhost || !level || activeGhost.seed !== level.seed) return;
+        const sample = sampleGhostAtTime(activeGhost, stageElapsed);
+        if (!sample) return;
+        const cx = sample.x + player.w * 0.5;
+        const bottom = sample.y + player.h;
+        if (cx < cameraX - 60 || cx > cameraX + WORLD_W + 60) return;
+
+        ctx.save();
+        ctx.translate(cx, bottom);
+        const pulse = 0.44 + Math.sin(worldTime * 6) * 0.08;
+        ctx.globalAlpha = sample.done ? 0.25 : pulse;
+
+        // Spectral aura
+        const halo = ctx.createRadialGradient(0, -18, 3, 0, -18, 26);
+        halo.addColorStop(0, 'rgba(103, 232, 249, 0.55)');
+        halo.addColorStop(1, 'rgba(103, 232, 249, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(0, -18, 26, 0, Math.PI * 2); ctx.fill();
+
+        // Translucent silhouette matching player proportions
+        ctx.save();
+        ctx.scale(sample.facing || 1, 1);
+        ctx.fillStyle = sample.dash ? '#67e8f9' : '#fde68a';
+        // Spectral scarf flare
+        ctx.beginPath();
+        ctx.moveTo(-4, -22);
+        ctx.quadraticCurveTo(-18, -24 + Math.sin(worldTime * 11) * 3, -24, -18);
+        ctx.quadraticCurveTo(-16, -15, -4, -18);
+        ctx.closePath();
+        ctx.fill();
+        // Cloak & head silhouette
+        ctx.beginPath();
+        ctx.roundRect(-10, -24, 20, 19, [8, 8, 5, 5]);
+        ctx.roundRect(-9, -36, 18, 13, 6);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.restore();
+
+        // Tiny floating GHOST tag
+        ctx.globalAlpha = 0.85;
+        ctx.font = '800 10px ui-monospace, system-ui, "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#cffafe';
+        ctx.fillText(tr('platformerGhostLabel', '残影', 'GHOST'), 0, -45);
+        ctx.restore();
+    }
+
+    function drawStardustStorm() {
+        if (!level || !level.storm || !level.storm.active) return;
+        const st = level.storm;
+        const frontX = st.x;
+        if (frontX < cameraX - 180) return;
+
+        ctx.save();
+        const wallLeft = Math.min(cameraX - 60, frontX - 380);
+        const wallW = Math.max(40, frontX - wallLeft);
+        const wallGrad = ctx.createLinearGradient(wallLeft, 0, frontX + 26, 0);
+        wallGrad.addColorStop(0, 'rgba(38, 10, 28, 0.94)');
+        wallGrad.addColorStop(0.68, 'rgba(136, 19, 55, 0.82)');
+        wallGrad.addColorStop(0.92, 'rgba(234, 88, 12, 0.65)');
+        wallGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+
+        ctx.fillStyle = wallGrad;
+        ctx.beginPath();
+        ctx.moveTo(wallLeft, 0);
+        for (let y = 0; y <= WORLD_H; y += 22) {
+            const wave = Math.sin(y * 0.032 - worldTime * 9.5) * 16 + Math.cos(y * 0.068 + worldTime * 6.2) * 8;
+            ctx.lineTo(frontX + wave, y);
+        }
+        ctx.lineTo(wallLeft, WORLD_H);
+        ctx.closePath();
+        ctx.fill();
+
+        // Glowing golden-crimson plasma edge filament
+        ctx.strokeStyle = 'rgba(253, 186, 116, 0.9)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let y = 0; y <= WORLD_H; y += 18) {
+            const wave = Math.sin(y * 0.032 - worldTime * 9.5) * 16 + Math.cos(y * 0.068 + worldTime * 6.2) * 8;
+            if (y === 0) ctx.moveTo(frontX + wave, y);
+            else ctx.lineTo(frontX + wave, y);
+        }
+        ctx.stroke();
+
+        // Swirling sparks leaping forward off the storm wall
+        for (let i = 0; i < 16; i++) {
+            const prog = ((worldTime * 1.4 + i * 0.27) % 1);
+            const sx = frontX - 24 + prog * 92;
+            const sy = ((i * 89 + worldTime * 75) % (WORLD_H - 20)) + 10;
+            ctx.fillStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(251, 113, 133, 0.85)';
+            ctx.globalAlpha = Math.sin(prog * Math.PI);
+            ctx.beginPath();
+            ctx.arc(sx, sy, 1.8 + (i % 3) * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
     function drawPlayer() {
         for (const g of dashGhosts) {
-            ctx.save(); ctx.globalAlpha = (g.life / g.maxLife) * 0.48; ctx.fillStyle = g.color;
-            ctx.beginPath(); ctx.roundRect(g.x + 2, g.y + 4, player.w - 4, player.h - 6, 9); ctx.fill(); ctx.restore();
+            const alpha = (g.life / g.maxLife) * 0.5;
+            ctx.save();
+            ctx.translate(g.x + player.w * 0.5, g.y + player.h);
+            ctx.scale(g.facing || 1, 1);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = g.color;
+            // Stylized character silhouette (scarf tail + cloak + head + visor cap)
+            ctx.beginPath();
+            ctx.moveTo(-4, -22);
+            ctx.lineTo(-20, -19);
+            ctx.lineTo(-4, -15);
+            ctx.closePath();
+            ctx.fill();
+            ctx.beginPath();
+            ctx.roundRect(-10, -24, 20, 19, [8, 8, 5, 5]);
+            ctx.roundRect(-9, -36, 18, 13, 6);
+            ctx.fill();
+            ctx.restore();
         }
         if (player.invuln > 0 && Math.floor(player.invuln * 16) % 2 === 0) return;
 
@@ -2809,7 +3277,19 @@
         const barW = 240, barH = 6, bx = (WORLD_W - barW) * 0.5, by = 16;
         ctx.save();
 
-        // Subtle kinetic edge glow while boosting / dashing
+        // Subtle kinetic edge glow while boosting / dashing, or crimson proximity warning during Storm Chase
+        if (level.storm && level.storm.active) {
+            const lead = player.x - level.storm.x;
+            if (lead < 290) {
+                const danger = clamp((290 - lead) / 230, 0, 1);
+                const pulse = 0.72 + 0.28 * Math.sin(worldTime * 11);
+                const warnGrad = ctx.createLinearGradient(0, 0, 145, 0);
+                warnGrad.addColorStop(0, `rgba(220, 38, 38, ${(0.34 * danger * pulse).toFixed(3)})`);
+                warnGrad.addColorStop(1, 'rgba(220, 38, 38, 0)');
+                ctx.fillStyle = warnGrad;
+                ctx.fillRect(0, 0, 145, WORLD_H);
+            }
+        }
         if (player.dashTimer > 0 || player.boostTimer > 0 || activePowers.comet > 0) {
             const vig = ctx.createRadialGradient(WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.34, WORLD_W * 0.5, WORLD_H * 0.5, WORLD_W * 0.62);
             vig.addColorStop(0, 'rgba(0,0,0,0)');
@@ -2826,6 +3306,31 @@
         const prog = clamp((player.x - level.spawn.x) / maxX, 0, 1);
         ctx.fillStyle = '#ffd966'; ctx.beginPath(); ctx.roundRect(bx, by, barW * prog, barH, 3); ctx.fill();
 
+        // Storm front indicator sweeping behind player on progress bar
+        if (level.storm && level.storm.active) {
+            const sProg = clamp((level.storm.x - level.spawn.x) / maxX, 0, 1);
+            if (sProg > 0) {
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.roundRect(bx, by, barW * sProg, barH, 3); ctx.fill();
+            }
+            ctx.fillStyle = '#fda4af';
+            ctx.beginPath(); ctx.arc(bx + barW * sProg, by + barH * 0.5, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // Ghost runner diamond marker on progress bar
+        if (activeGhost && activeGhost.seed === level.seed) {
+            const gSample = sampleGhostAtTime(activeGhost, stageElapsed);
+            if (gSample) {
+                const gProg = clamp((gSample.x - level.spawn.x) / maxX, 0, 1);
+                const gx = bx + barW * gProg;
+                const gy = by + barH * 0.5;
+                ctx.fillStyle = '#67e8f9';
+                ctx.beginPath();
+                ctx.moveTo(gx, gy - 5); ctx.lineTo(gx + 4.5, gy); ctx.lineTo(gx, gy + 5); ctx.lineTo(gx - 4.5, gy);
+                ctx.closePath(); ctx.fill();
+            }
+        }
+
         const cpProg = clamp((level.checkpoint.x - level.spawn.x) / maxX, 0.1, 0.9);
         ctx.fillStyle = level.checkpoint.activated ? '#ffe066' : '#cbd5e1';
         ctx.beginPath(); ctx.arc(bx + barW * cpProg, by + barH * 0.5, 4.5, 0, Math.PI * 2); ctx.fill();
@@ -2833,11 +3338,13 @@
         ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(bx + barW * prog, by + barH * 0.5, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
-        // Top-Left: Dash Ready + Speedrun Timer
+        // Top-Left: Dash Ready + Speedrun Timer + Live Ghost Split Delta
         const lang = getLang();
         const dashReady = player.dashReady && player.dashCooldown <= 0;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.54)';
-        ctx.beginPath(); ctx.roundRect(16, 11, 188, 24, 9); ctx.fill();
+        const hasSplit = ghostSplitDelta != null && Number.isFinite(ghostSplitDelta);
+        const hudW = hasSplit ? 244 : 188;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.56)';
+        ctx.beginPath(); ctx.roundRect(16, 11, hudW, 24, 9); ctx.fill();
         ctx.fillStyle = dashReady ? '#5eead4' : '#64748b';
         ctx.font = '800 12px ui-monospace, system-ui, sans-serif';
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
@@ -2845,6 +3352,12 @@
         ctx.fillStyle = '#e2e8f0';
         ctx.textAlign = 'right';
         ctx.fillText(`${stageElapsed.toFixed(1)}s`, 194, 23);
+        if (hasSplit) {
+            const ahead = ghostSplitDelta <= 0;
+            ctx.fillStyle = ahead ? '#4ade80' : '#fca5a5';
+            ctx.textAlign = 'right';
+            ctx.fillText(`${ahead ? '-' : '+'}${Math.abs(ghostSplitDelta).toFixed(1)}s`, 16 + hudW - 10, 23);
+        }
 
         // Top-Right: Active Power-up Bars
         let py = 12;
@@ -2867,15 +3380,23 @@
 
         if (running && stageIntroTimer > 0) {
             const biome = BIOMES[level.theme % BIOMES.length];
-            const a = clamp(Math.min(stageIntroTimer, 2.6 - stageIntroTimer) * 2.4, 0, 1);
+            const introDur = level.isChase ? 3.1 : 2.6;
+            const a = clamp(Math.min(stageIntroTimer, introDur - stageIntroTimer) * 2.4, 0, 1);
             ctx.globalAlpha = a;
-            ctx.fillStyle = 'rgba(14, 19, 32, 0.78)';
-            ctx.beginPath(); ctx.roundRect(WORLD_W * 0.5 - 215, 48, 430, 34, 17); ctx.fill();
-            ctx.fillStyle = '#fff8e1'; ctx.font = '700 13px system-ui, "Microsoft YaHei", sans-serif';
+            ctx.fillStyle = level.isChase ? 'rgba(92, 16, 30, 0.88)' : 'rgba(14, 19, 32, 0.78)';
+            ctx.strokeStyle = level.isChase ? 'rgba(251, 146, 60, 0.85)' : 'rgba(255, 255, 255, 0.14)';
+            ctx.lineWidth = 1.5;
+            const pillW = level.isChase ? 480 : 430;
+            ctx.beginPath(); ctx.roundRect(WORLD_W * 0.5 - pillW * 0.5, 48, pillW, 34, 17); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = level.isChase ? '#fde68a' : '#fff8e1'; ctx.font = '700 13px system-ui, "Microsoft YaHei", sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            const txt = lang === 'zh'
-                ? `第 ${levelIndex} 关 · ${biome.nameZh} · ${level.archetype.nameZh} · 「${level.weather.nameZh}」`
-                : `Stage ${levelIndex} · ${biome.nameEn} · ${level.archetype.nameEn} · ${level.weather.nameEn}`;
+            const txt = level.isChase
+                ? (lang === 'zh'
+                    ? `⚡ 第 ${levelIndex} 关 · 星尘风暴追逐！极速奔向星光信标`
+                    : `⚡ Stage ${levelIndex} · STARDUST STORM CHASE! Outrun the storm!`)
+                : (lang === 'zh'
+                    ? `第 ${levelIndex} 关 · ${biome.nameZh} · ${level.archetype.nameZh} · 「${level.weather.nameZh}」`
+                    : `Stage ${levelIndex} · ${biome.nameEn} · ${level.archetype.nameEn} · ${level.weather.nameEn}`);
             ctx.fillText(txt, WORLD_W * 0.5, 65);
         }
         ctx.restore();
@@ -2913,7 +3434,11 @@
         const biome = BIOMES[level.theme % BIOMES.length];
         ctx.save();
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 2 * shakeMag, (Math.random() - 0.5) * 2 * shakeMag);
+        const jitterX = shakeTime > 0 ? (Math.random() - 0.5) * 2 * shakeMag : 0;
+        const jitterY = shakeTime > 0 ? (Math.random() - 0.5) * 2 * shakeMag : 0;
+        if (jitterX || jitterY || camRecoilX || camRecoilY) {
+            ctx.translate(jitterX + camRecoilX, jitterY + camRecoilY);
+        }
 
         drawBackground(biome);
 
@@ -2952,7 +3477,9 @@
         }
         ctx.globalAlpha = 1;
 
+        drawGhostRunner();
         drawPlayer();
+        drawStardustStorm();
 
         for (const ft of floatTexts) {
             ctx.save(); ctx.globalAlpha = clamp(ft.life / ft.maxLife, 0, 1);
@@ -2967,9 +3494,15 @@
 
         const lang = getLang();
         if (!running && !finished && !levelClear && !choosingRelic) {
+            const dailyPrefix = gameMode === 'daily'
+                ? (lang === 'zh' ? `每日星途 ${dailyDateKey.slice(5)} · ` : `DAILY ${dailyDateKey.slice(5)} · `)
+                : '';
+            const ghostCue = (gameMode === 'daily' && activeGhost && activeGhost.seed === level.seed)
+                ? (lang === 'zh' ? ' · 幽灵残影已就位' : ' · Ghost Ready')
+                : '';
             const badge = lang === 'zh'
-                ? `${biome.nameZh} · ${level.archetype.nameZh} · ${level.weather.nameZh}`
-                : `${biome.nameEn} · ${level.archetype.nameEn} · ${level.weather.nameEn}`;
+                ? `${dailyPrefix}${biome.nameZh} · ${level.archetype.nameZh} · ${level.weather.nameZh}${ghostCue}`
+                : `${dailyPrefix}${biome.nameEn} · ${level.archetype.nameEn} · ${level.weather.nameEn}${ghostCue}`;
             drawOverlayBanner(
                 tr('platformerTitle', '星光冲刺', 'Starbound Sprint'),
                 tr('platformerStartPrompt', '空格跳跃 · Shift 冲刺 · 点击画面开启随机征程', 'Space to Jump · Shift to Star-Dash · Click to Begin'),
@@ -2990,14 +3523,77 @@
     // 9. Main Loop & Controls
     // =========================================================================
     function syncDirectionInput() {
-        input.left = keyMap.has('ArrowLeft') || keyMap.has('KeyA') || Boolean(touchLeftBtn && touchLeftBtn.classList.contains('active'));
-        input.right = keyMap.has('ArrowRight') || keyMap.has('KeyD') || Boolean(touchRightBtn && touchRightBtn.classList.contains('active'));
+        input.left = keyMap.has('ArrowLeft') || keyMap.has('KeyA') || Boolean(touchLeftBtn && touchLeftBtn.classList.contains('active')) || gpState.left;
+        input.right = keyMap.has('ArrowRight') || keyMap.has('KeyD') || Boolean(touchRightBtn && touchRightBtn.classList.contains('active')) || gpState.right;
     }
+
+    function pollGamepad() {
+        if (!navigator.getGamepads) return;
+        const pads = navigator.getGamepads();
+        let pad = null;
+        for (let i = 0; i < pads.length; i++) {
+            if (pads[i] && pads[i].connected) { pad = pads[i]; break; }
+        }
+        const wasConnected = gpState.connected;
+        gpState.connected = Boolean(pad);
+        if (wasConnected !== gpState.connected) updateHud(true);
+        if (!pad) {
+            if (gpState.left || gpState.right) { gpState.left = false; gpState.right = false; syncDirectionInput(); }
+            return;
+        }
+
+        const ax0 = pad.axes && pad.axes.length > 0 ? pad.axes[0] : 0;
+        const b = pad.buttons || [];
+        const pressed = (idx) => Boolean(b[idx] && b[idx].pressed);
+
+        const nextLeft = ax0 < -0.28 || pressed(14);
+        const nextRight = ax0 > 0.28 || pressed(15);
+        const nextJump = pressed(0) || pressed(1);
+        const nextDash = pressed(2) || pressed(5) || pressed(7);
+        const nextStart = pressed(9);
+
+        if (choosingRelic) {
+            const cards = relicGridEl ? relicGridEl.querySelectorAll('.relic-choice-card') : [];
+            if (nextLeft && !gpState.dpadL && cards.length) {
+                gpState.relicIdx = (gpState.relicIdx + cards.length - 1) % cards.length;
+                cards[gpState.relicIdx].focus();
+            }
+            if (nextRight && !gpState.dpadR && cards.length) {
+                gpState.relicIdx = (gpState.relicIdx + 1) % cards.length;
+                cards[gpState.relicIdx].focus();
+            }
+            if (nextJump && !gpState.jump) selectRelicChoice(gpState.relicIdx);
+        } else {
+            if (nextLeft !== gpState.left || nextRight !== gpState.right) {
+                gpState.left = nextLeft;
+                gpState.right = nextRight;
+                syncDirectionInput();
+                if ((nextLeft || nextRight) && !running && !finished && !levelClear) {
+                    running = true; paused = false; updateButtons(); updateStatus();
+                }
+            }
+            if (nextJump && !gpState.jump) triggerJumpPress();
+            else if (!nextJump && gpState.jump) triggerJumpRelease();
+            if (nextDash && !gpState.dash) triggerDashPress();
+            if (nextStart && !gpState.start) startOrTogglePause();
+        }
+
+        gpState.dpadL = nextLeft;
+        gpState.dpadR = nextRight;
+        gpState.jump = nextJump;
+        gpState.dash = nextDash;
+        gpState.start = nextStart;
+    }
+
+    window.addEventListener('gamepadconnected', () => { gpState.connected = true; updateHud(true); });
+    window.addEventListener('gamepaddisconnected', () => { gpState.connected = false; gpState.left = false; gpState.right = false; syncDirectionInput(); updateHud(true); });
 
     function frame(ts) {
         if (!lastFrameTs) lastFrameTs = ts;
         const rawDt = Math.min(0.05, Math.max(0, (ts - lastFrameTs) / 1000));
         lastFrameTs = ts;
+
+        pollGamepad();
 
         if (running && !paused && !finished && !levelClear && !choosingRelic) {
             if (hitstopTimer > 0) hitstopTimer = Math.max(0, hitstopTimer - rawDt);
@@ -3022,6 +3618,7 @@
     newBtn.addEventListener('click', () => newGame(false));
     if (modeVoyageBtn) modeVoyageBtn.addEventListener('click', () => setGameMode('voyage'));
     if (modeBlitzBtn) modeBlitzBtn.addEventListener('click', () => setGameMode('blitz'));
+    if (modeDailyBtn) modeDailyBtn.addEventListener('click', () => setGameMode('daily'));
     if (muteBtn) muteBtn.addEventListener('click', () => { SoundFX.toggleMute(); updateButtons(); });
 
     window.addEventListener('keydown', (e) => {

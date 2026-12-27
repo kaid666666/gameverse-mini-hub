@@ -74,6 +74,16 @@ body.dark-theme .platformer-mode-btn.active {
     color: #131519;
 }
 
+.platformer-mode-btn.is-daily.active {
+    background: linear-gradient(135deg, #c2410c, #d97706);
+    color: #fffaf0;
+}
+
+body.dark-theme .platformer-mode-btn.is-daily.active {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    color: #131519;
+}
+
 .platformer-guide-btn {
     background: var(--light-surface-subtle) !important;
     color: var(--light-text) !important;
@@ -154,6 +164,34 @@ body.dark-theme .platformer-shard-chip {
 .platformer-lives-chip {
     color: var(--primary-color);
     letter-spacing: 0.08em;
+}
+
+.platformer-gamepad-chip {
+    color: #0f766e;
+    border-color: rgba(15, 118, 110, 0.34);
+    background: rgba(20, 184, 166, 0.08);
+}
+
+.platformer-chip[hidden] {
+    display: none !important;
+}
+
+body.dark-theme .platformer-gamepad-chip {
+    color: #5eead4;
+    border-color: rgba(94, 234, 212, 0.34);
+    background: rgba(94, 234, 212, 0.1);
+}
+
+.platformer-chip.is-chase-alert {
+    color: #b91c1c;
+    border-color: rgba(220, 38, 38, 0.42);
+    background: rgba(239, 68, 68, 0.1);
+}
+
+body.dark-theme .platformer-chip.is-chase-alert {
+    color: #fca5a5;
+    border-color: rgba(248, 113, 113, 0.45);
+    background: rgba(239, 68, 68, 0.16);
 }
 
 .platformer-board-wrap {
@@ -284,6 +322,13 @@ body.dark-theme .platformer-shard-chip {
     font-weight: 700;
     color: #8ee8d8;
     margin-bottom: 0.9rem;
+}
+
+.relic-next-preview.is-chase {
+    background: rgba(220, 38, 38, 0.2);
+    border-color: rgba(251, 146, 60, 0.6);
+    color: #fde68a;
+    box-shadow: 0 0 18px rgba(239, 68, 68, 0.25);
 }
 
 .relic-cards-grid {
