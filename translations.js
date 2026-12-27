@@ -206,7 +206,7 @@ const translations = {
         solDemoFastForward: '快进：跳到最后几步收尾。',
         solDemoFinish: '收尾：把最后的 K 放到基础堆，完成通关。',
         solDemoDone: '演示结束。现在轮到你了！',
-        welcome: '闲来一局，落手有声',
+        welcome: '方寸之间，自成一局',
         discover: '不弹窗，不插广告，也不用注册。八个自己一点点调顺手的小游戏，闲下来点开就能玩。',
         playNow: '去挑一局',
         openSourceBadge: '手写网页小游戏 · 共八款',

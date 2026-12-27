@@ -505,11 +505,17 @@ html[lang="en"] .game-shell h1 {
     opacity: 0;
     filter: blur(3px);
     transform: translateY(8px);
+    transform-origin: 50% 62%;
     will-change: opacity, filter, transform;
 }
 
-.ink-title.ink-live .ink-char {
+.ink-title:not(.ink-hero-title).ink-live .ink-char {
     animation: inkBrushGlide 0.72s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--ink-i, 0) * 58ms) forwards;
+}
+
+/* Hero characters are directly phase-locked to the live Canvas ink-ribbon wave in JS */
+.ink-hero-title .ink-char {
+    transition: color 180ms ease;
 }
 
 /* Crisp Vermilion Seal tucked beside the last brush stroke */

@@ -218,15 +218,15 @@ window.addEventListener('pageshow', updateLocalProgress);
 document.addEventListener('gameverseStatsUpdated', updateLocalProgress);
 
 let inkObserver = null;
-let heroInkInitialized = false;
+let heroInkController = null;
 
 function initHeroInkCanvas() {
-    if (heroInkInitialized) return;
+    if (heroInkController) return heroInkController;
     const canvas = document.querySelector('.hero-ink-canvas');
-    if (!canvas) return;
+    const wrap = document.querySelector('.hero-title-wrap');
+    if (!canvas || !wrap) return null;
     const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    heroInkInitialized = true;
+    if (!ctx) return null;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let width = 0;
@@ -235,25 +235,56 @@ function initHeroInkCanvas() {
     let visible = true;
     let rafId = 0;
     let startTs = 0;
+    let introOriginT = 0;
 
-    // 6 delicate silk-filament smoke ribbons (bundled hairline strands + gossamer veil)
+    // Synchronized character nodes riding the exact primary ink-ribbon wave
+    let heroChars = [];
+    let sealEl = null;
+
+    // Gentle interactive pointer wave across the title
+    let pointerActive = false;
+    let pointerU = 0.5;
+    let pointerEnergy = 0;
+
+    // Primary carrier ribbon (index 0) drives the synchronized rhythm of the characters
     const ribbons = [
-        { yFrac: 0.56, amp1: 16, amp2: 9, freq1: 1.55, freq2: 3.1, speed: 0.42, phase: 0.2, strands: 4, width: 1.15, veil: 8, alpha: 0.16, tint: 'ink' },
-        { yFrac: 0.46, amp1: 18, amp2: 8, freq1: 1.25, freq2: 2.6, speed: -0.34, phase: 2.1, strands: 4, width: 1.0, veil: 7, alpha: 0.13, tint: 'ink' },
-        { yFrac: 0.63, amp1: 13, amp2: 7, freq1: 1.9, freq2: 3.6, speed: 0.51, phase: 4.0, strands: 3, width: 0.9, veil: 6, alpha: 0.11, tint: 'ink' },
-        { yFrac: 0.39, amp1: 14, amp2: 6, freq1: 1.4, freq2: 2.9, speed: -0.28, phase: 1.3, strands: 3, width: 0.85, veil: 5, alpha: 0.09, tint: 'ink' },
-        { yFrac: 0.52, amp1: 15, amp2: 7, freq1: 1.65, freq2: 3.3, speed: 0.36, phase: 5.2, strands: 2, width: 0.9, veil: 5, alpha: 0.13, tint: 'cinnabar' }
+        { yFrac: 0.55, amp1: 17, amp2: 8.5, freq1: 1.45, freq2: 2.9, speed: 0.92, phase: 0.25, strands: 4, width: 1.2, veil: 8.5, alpha: 0.17, tint: 'ink' },
+        { yFrac: 0.46, amp1: 18, amp2: 8, freq1: 1.2, freq2: 2.5, speed: -0.52, phase: 2.1, strands: 4, width: 1.0, veil: 7, alpha: 0.13, tint: 'ink' },
+        { yFrac: 0.64, amp1: 13, amp2: 7, freq1: 1.85, freq2: 3.4, speed: 0.68, phase: 4.0, strands: 3, width: 0.9, veil: 6, alpha: 0.11, tint: 'ink' },
+        { yFrac: 0.38, amp1: 14, amp2: 6, freq1: 1.35, freq2: 2.8, speed: -0.4, phase: 1.3, strands: 3, width: 0.85, veil: 5, alpha: 0.09, tint: 'ink' },
+        { yFrac: 0.52, amp1: 16, amp2: 7.5, freq1: 1.45, freq2: 2.9, speed: 0.92, phase: 0.65, strands: 2, width: 0.95, veil: 5, alpha: 0.14, tint: 'cinnabar' }
     ];
 
-    // Delicate floating Sumi ink specks rising gently along the flow
-    const specks = Array.from({ length: 16 }, (_, i) => ({
-        x: (i * 0.063 + 0.05) % 0.92 + 0.04,
-        y: 0.25 + ((i * 37) % 55) / 100,
+    const specks = Array.from({ length: 18 }, (_, i) => ({
+        x: ((i * 0.057 + 0.04) % 0.92) + 0.04,
+        y: 0.22 + ((i * 37) % 58) / 100,
         r: 0.8 + (i % 3) * 0.45,
-        speedX: 0.012 + (i % 4) * 0.004,
-        speedY: -0.018 - (i % 3) * 0.007,
+        speedX: 0.015 + (i % 4) * 0.004,
+        speedY: -0.02 - (i % 3) * 0.007,
         phase: i * 1.1
     }));
+
+    function syncChars() {
+        const titleEl = wrap.querySelector('.ink-hero-title');
+        sealEl = wrap.querySelector('.ink-seal');
+        const spans = titleEl ? Array.from(titleEl.querySelectorAll('.ink-char')) : [];
+        const total = Math.max(1, spans.length);
+        heroChars = spans.map((el, i) => ({
+            el,
+            index: i,
+            u: total > 1 ? 0.12 + (i / (total - 1)) * 0.76 : 0.5,
+            isPunct: /^[，。、,.!?！？]$/.test((el.textContent || '').trim())
+        }));
+        introOriginT = startTs ? (performance.now() - startTs) / 1000 : 0;
+
+        if (reducedMotion) {
+            heroChars.forEach(c => {
+                c.el.style.opacity = '1';
+                c.el.style.filter = 'none';
+                c.el.style.transform = 'none';
+            });
+        }
+    }
 
     function resize() {
         const rect = canvas.getBoundingClientRect();
@@ -266,14 +297,21 @@ function initHeroInkCanvas() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    function ribbonY(r, u, t, strandOffset) {
+    // Shared wave displacement at normalized x (u) and time (t)
+    function ribbonWave(r, u, t, strandOffset) {
         const xRad = u * Math.PI * 2;
         const primary = Math.sin(xRad * r.freq1 - t * r.speed + r.phase + strandOffset) * r.amp1;
-        const secondary = Math.sin(xRad * r.freq2 - t * r.speed * 1.45 + r.phase * 1.7 - strandOffset * 1.6) * r.amp2;
-        const curl = Math.cos(xRad * 0.85 + t * 0.26 + strandOffset * 2.1) * 5;
-        // Subtle ribbon envelope so ends narrow gracefully
+        const secondary = Math.sin(xRad * r.freq2 - t * r.speed * 1.45 + r.phase * 1.6 - strandOffset * 1.5) * r.amp2;
+        const curl = Math.cos(xRad * 0.85 + t * 0.34 + strandOffset * 2.0) * 4.5;
         const env = Math.sin(u * Math.PI);
-        return height * r.yFrac + (primary + secondary + curl) * (0.45 + 0.55 * env);
+        // Pointer hover buoyant lift localized smoothly via Gaussian bell
+        const dist = u - pointerU;
+        const hoverLift = -Math.exp(-(dist * dist) / 0.016) * 14 * pointerEnergy;
+        return (primary + secondary + curl) * (0.45 + 0.55 * env) + hoverLift;
+    }
+
+    function ribbonY(r, u, t, strandOffset) {
+        return height * r.yFrac + ribbonWave(r, u, t, strandOffset);
     }
 
     function strokeCurve(pts) {
@@ -289,8 +327,57 @@ function initHeroInkCanvas() {
         ctx.stroke();
     }
 
+    function updateCharactersWithWave(t) {
+        if (!heroChars.length) return;
+        const carrier = ribbons[0];
+        const elapsed = Math.max(0, t - introOriginT);
+
+        for (const c of heroChars) {
+            // 1. Staggered elastic brush-hop entrance (0 -> 1 over 0.85s)
+            const localT = Math.max(0, elapsed - c.index * 0.068);
+            const introP = Math.min(1, localT / 0.82);
+            // Smooth damped spring settle for lively ink-drop arrival
+            const spring = introP >= 1 ? 1 : 1 - Math.exp(-6.2 * introP) * Math.cos(6.8 * introP);
+            const introY = (1 - spring) * 18;
+            const introOpacity = Math.min(1, introP * 1.8);
+            const introBlur = introP < 0.7 ? (1 - introP / 0.7) * 3.2 : 0;
+
+            // 2. Continuous wave buoyancy locked to the exact silk ribbon behind this character
+            const waveBlend = Math.min(1, Math.max(0, (localT - 0.18) / 0.75));
+            const wVal = ribbonWave(carrier, c.u, t, 0);
+            const wNext = ribbonWave(carrier, Math.min(0.98, c.u + 0.025), t, 0);
+            const slope = (wNext - wVal) / 0.025;
+
+            const ampScale = c.isPunct ? 0.28 : 1;
+            // Normalized [-1, 1] wave height -> graceful vertical buoyancy (-5.5px .. +5.5px)
+            const norm = wVal / 26;
+            const waveY = norm * 5.6 * ampScale * waveBlend;
+            // Subtle calligraphic tilt matching the ribbon's tangent angle
+            const tiltDeg = Math.max(-3.2, Math.min(3.2, slope * 0.018)) * ampScale * waveBlend;
+            // Gentle crest expansion as the ink wave lifts the character
+            const crestBoost = Math.max(0, -norm) * 0.048 * ampScale * waveBlend;
+            const scale = (0.94 + 0.06 * spring) + crestBoost;
+
+            c.el.style.opacity = introOpacity.toFixed(3);
+            c.el.style.filter = introBlur > 0.08 ? `blur(${introBlur.toFixed(2)}px)` : 'none';
+            c.el.style.transform = `translate3d(0, ${(introY + waveY).toFixed(2)}px, 0) rotate(${tiltDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
+        }
+
+        // Sync the vermilion seal delicately with the tail of the ink wave
+        if (sealEl && elapsed > 0.95) {
+            const sealWave = ribbonWave(carrier, 0.91, t, 0) / 26;
+            const sealY = sealWave * 2.4;
+            const sealRot = -4 + sealWave * 2.2;
+            sealEl.style.transform = `translate3d(0, ${sealY.toFixed(2)}px, 0) rotate(${sealRot.toFixed(2)}deg)`;
+        }
+    }
+
     function drawFrame(t) {
         if (!width || !height) return;
+        // Smoothly interpolate pointer energy
+        const targetEnergy = pointerActive ? 1 : 0;
+        pointerEnergy += (targetEnergy - pointerEnergy) * 0.09;
+
         const isDark = document.body.classList.contains('dark-theme');
         const inkRgb = isDark ? '240, 236, 228' : '22, 26, 33';
         const redRgb = isDark ? '235, 90, 56' : '214, 66, 34';
@@ -299,11 +386,11 @@ function initHeroInkCanvas() {
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
 
-        const steps = 38;
+        const steps = 40;
         for (const r of ribbons) {
             const rgb = r.tint === 'cinnabar' ? redRgb : inkRgb;
 
-            // Gossamer silk veil along the center spline (ultra-sheer, never muddy)
+            // Gossamer silk veil
             const centerPts = [];
             for (let i = 0; i <= steps; i++) {
                 const u = i / steps;
@@ -311,15 +398,15 @@ function initHeroInkCanvas() {
             }
             const veilGrad = ctx.createLinearGradient(0, 0, width, 0);
             veilGrad.addColorStop(0, `rgba(${rgb}, 0)`);
-            veilGrad.addColorStop(0.22, `rgba(${rgb}, ${(r.alpha * 0.24).toFixed(3)})`);
-            veilGrad.addColorStop(0.55, `rgba(${rgb}, ${(r.alpha * 0.30).toFixed(3)})`);
+            veilGrad.addColorStop(0.2, `rgba(${rgb}, ${(r.alpha * 0.25).toFixed(3)})`);
+            veilGrad.addColorStop(0.54, `rgba(${rgb}, ${(r.alpha * 0.32).toFixed(3)})`);
             veilGrad.addColorStop(0.84, `rgba(${rgb}, ${(r.alpha * 0.18).toFixed(3)})`);
             veilGrad.addColorStop(1, `rgba(${rgb}, 0)`);
             ctx.strokeStyle = veilGrad;
             ctx.lineWidth = r.veil;
             strokeCurve(centerPts);
 
-            // Crisp weaving silk smoke filaments (creates realistic fluid folds!)
+            // Weaving silk filaments
             for (let s = 0; s < r.strands; s++) {
                 const offset = (s - (r.strands - 1) * 0.5) * 0.24;
                 const pts = [];
@@ -330,26 +417,28 @@ function initHeroInkCanvas() {
                 const strandAlpha = r.alpha * (1 - Math.abs(offset) * 0.9);
                 const grad = ctx.createLinearGradient(0, 0, width, 0);
                 grad.addColorStop(0, `rgba(${rgb}, 0)`);
-                grad.addColorStop(0.18, `rgba(${rgb}, ${(strandAlpha * 0.85).toFixed(3)})`);
+                grad.addColorStop(0.18, `rgba(${rgb}, ${(strandAlpha * 0.86).toFixed(3)})`);
                 grad.addColorStop(0.52, `rgba(${rgb}, ${strandAlpha.toFixed(3)})`);
-                grad.addColorStop(0.85, `rgba(${rgb}, ${(strandAlpha * 0.7).toFixed(3)})`);
+                grad.addColorStop(0.85, `rgba(${rgb}, ${(strandAlpha * 0.72).toFixed(3)})`);
                 grad.addColorStop(1, `rgba(${rgb}, 0)`);
                 ctx.strokeStyle = grad;
-                ctx.lineWidth = r.width * (s === 0 ? 1.1 : 0.78);
+                ctx.lineWidth = r.width * (s === 0 ? 1.15 : 0.78);
                 strokeCurve(pts);
             }
         }
 
-        // Crisp floating Sumi ink specks drifting in the curl field
+        // Floating Sumi ink specks
         for (const sp of specks) {
-            const x = ((sp.x + t * sp.speedX) % 0.92 + 0.92) % 0.92 + 0.04;
-            const y = ((sp.y + t * sp.speedY) % 0.76 + 0.76) % 0.76 + 0.12;
-            const alpha = (0.08 + 0.14 * Math.abs(Math.sin(t * 0.9 + sp.phase))) * Math.sin(x * Math.PI);
+            const x = (((sp.x + t * sp.speedX) % 0.92) + 0.92) % 0.92 + 0.04;
+            const y = (((sp.y + t * sp.speedY) % 0.76) + 0.76) % 0.76 + 0.12;
+            const alpha = (0.08 + 0.14 * Math.abs(Math.sin(t * 0.95 + sp.phase))) * Math.sin(x * Math.PI);
             ctx.fillStyle = `rgba(${inkRgb}, ${alpha.toFixed(3)})`;
             ctx.beginPath();
             ctx.arc(x * width, y * height, sp.r, 0, Math.PI * 2);
             ctx.fill();
         }
+
+        updateCharactersWithWave(t);
     }
 
     function tick(ts) {
@@ -363,6 +452,17 @@ function initHeroInkCanvas() {
         rafId = requestAnimationFrame(tick);
     }
 
+    wrap.addEventListener('pointermove', (e) => {
+        const rect = wrap.getBoundingClientRect();
+        if (!rect.width) return;
+        pointerActive = true;
+        pointerU = Math.max(0.05, Math.min(0.95, (e.clientX - rect.left) / rect.width));
+    }, { passive: true });
+
+    wrap.addEventListener('pointerleave', () => {
+        pointerActive = false;
+    });
+
     resize();
     if ('ResizeObserver' in window) {
         new ResizeObserver(resize).observe(canvas);
@@ -370,9 +470,12 @@ function initHeroInkCanvas() {
         window.addEventListener('resize', resize);
     }
 
+    heroInkController = { syncChars };
+    syncChars();
+
     if (reducedMotion) {
         drawFrame(2.4);
-        return;
+        return heroInkController;
     }
 
     if ('IntersectionObserver' in window) {
@@ -383,6 +486,7 @@ function initHeroInkCanvas() {
     }
 
     rafId = requestAnimationFrame(tick);
+    return heroInkController;
 }
 
 function prepareInkTitle(el, immediate) {
@@ -417,6 +521,11 @@ function prepareInkTitle(el, immediate) {
         el.appendChild(span);
     });
 
+    if (el.classList.contains('ink-hero-title')) {
+        el.classList.add('ink-live');
+        return;
+    }
+
     if (immediate || !('IntersectionObserver' in window)) {
         requestAnimationFrame(() => el.classList.add('ink-live'));
         return;
@@ -435,7 +544,6 @@ function prepareInkTitle(el, immediate) {
 }
 
 function initInkTitles() {
-    initHeroInkCanvas();
     const targets = document.querySelectorAll('.ink-title, .game-shell > h1, .platformer-header h1');
     targets.forEach(el => {
         if (!el.classList.contains('ink-title')) el.classList.add('ink-title');
@@ -443,6 +551,8 @@ function initInkTitles() {
         const inTopView = rect.top < window.innerHeight * 0.9;
         prepareInkTitle(el, inTopView);
     });
+    const ctrl = initHeroInkCanvas();
+    if (ctrl) ctrl.syncChars();
 }
 
 function startTypewriterEffect(element, text) {
