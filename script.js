@@ -217,6 +217,85 @@ function updateLocalProgress() {
 window.addEventListener('pageshow', updateLocalProgress);
 document.addEventListener('gameverseStatsUpdated', updateLocalProgress);
 
+function ensureInkWashFilter() {
+    if (document.getElementById('ink-wash-halo')) return;
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'ink-svg-defs');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', '0');
+    svg.setAttribute('height', '0');
+    svg.innerHTML =
+        '<defs><filter id="ink-wash-halo" x="-20%" y="-40%" width="140%" height="180%">' +
+        '<feTurbulence type="fractalNoise" baseFrequency="0.028 0.055" numOctaves="4" seed="7" result="noise"/>' +
+        '<feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R" yChannelSelector="G"/>' +
+        '<feGaussianBlur stdDeviation="5"/>' +
+        '</filter></defs>';
+    document.body.prepend(svg);
+}
+
+let inkObserver = null;
+
+function prepareInkTitle(el, immediate) {
+    if (!el) return;
+    const raw = (el.textContent || '').trim();
+    if (!raw) return;
+    el.setAttribute('aria-label', raw);
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el.textContent = raw;
+        el.classList.add('ink-live');
+        return;
+    }
+
+    const hasCjk = /[\u4e00-\u9fff]/.test(raw);
+    const tokens = hasCjk ? Array.from(raw) : raw.split(/(\s+)/);
+    el.textContent = '';
+    el.classList.remove('ink-live');
+
+    let idx = 0;
+    tokens.forEach(token => {
+        if (!token) return;
+        if (!hasCjk && /^\s+$/.test(token)) {
+            el.appendChild(document.createTextNode(token));
+            return;
+        }
+        const span = document.createElement('span');
+        span.className = 'ink-char';
+        span.setAttribute('aria-hidden', 'true');
+        span.style.setProperty('--ink-i', String(idx++));
+        span.textContent = token;
+        el.appendChild(span);
+    });
+
+    if (immediate || !('IntersectionObserver' in window)) {
+        requestAnimationFrame(() => el.classList.add('ink-live'));
+        return;
+    }
+
+    if (!inkObserver) {
+        inkObserver = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (!entry.isIntersecting) return;
+                entry.target.classList.add('ink-live');
+                inkObserver.unobserve(entry.target);
+            });
+        }, { threshold: 0.2 });
+    }
+    inkObserver.observe(el);
+}
+
+function initInkTitles() {
+    ensureInkWashFilter();
+    const targets = document.querySelectorAll('.ink-title, .game-shell > h1, .platformer-header h1');
+    targets.forEach(el => {
+        if (!el.classList.contains('ink-title')) el.classList.add('ink-title');
+        const rect = el.getBoundingClientRect();
+        const inTopView = rect.top < window.innerHeight * 0.9;
+        prepareInkTitle(el, inTopView);
+    });
+}
+
 function startTypewriterEffect(element, text) {
     element.textContent = text;
 }
@@ -300,6 +379,7 @@ function updatePageLanguage(lang) {
     }
 
     updateLocalProgress();
+    initInkTitles();
 
     // --- Dispatch event for other scripts (like memory game) ---
     const event = new CustomEvent('languageChanged', { detail: { language: lang } });

@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="styles.css?v=13">
     <link rel="stylesheet" href="game-cards.css">
     <link rel="stylesheet" href="vendor/fontawesome/css/icons.min.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Noto+Serif+SC:wght@600;700;900&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
     <script>
         (function () {
             var currentLang = localStorage.getItem('language') ||
@@ -57,15 +58,18 @@
     </header>
 
     <main>
-        <!-- HERO: Editorial Statement + Dark Anodized Studio Showcase Console -->
+        <!-- HERO: Calligraphic Ink-Wash Title + Studio Desk Shelf -->
         <section class="hero">
             <div class="hero-content">
-                <div class="hero-badge"><span data-key="openSourceBadge">Interactive Archive · 08 Native Originals</span></div>
-                <h1 data-key="welcome">Built Native. Tuned to Feel.</h1>
-                <p class="typewriter-text" data-key="discover">Eight zero-dependency browser originals — engineered with 120Hz fixed-timestep physics, tactical search solvers, and native Canvas 2D.</p>
+                <div class="hero-badge"><span data-key="openSourceBadge">Eight Small Browser Games</span></div>
+                <div class="hero-title-wrap">
+                    <h1 class="ink-title ink-hero-title" data-key="welcome">Open a Tab. Play a Round.</h1>
+                    <span class="ink-seal" aria-hidden="true">游</span>
+                </div>
+                <p class="typewriter-text" data-key="discover">No pop-ups, no ads, no sign-ups. Eight small games written by hand in plain HTML and Canvas — open a tab and play.</p>
                 <div class="hero-actions">
-                    <a href="#games" class="btn primary-btn" data-key="playNow">Explore Catalog</a>
-                    <a href="https://github.com/kaid666666/gameverse-mini-hub" class="btn source-btn" target="_blank" rel="noopener noreferrer"><i class="fab fa-github" aria-hidden="true"></i><span data-key="viewSource">Source Code</span></a>
+                    <a href="#games" class="btn primary-btn" data-key="playNow">Pick a Game</a>
+                    <a href="https://github.com/kaid666666/gameverse-mini-hub" class="btn source-btn" target="_blank" rel="noopener noreferrer"><i class="fab fa-github" aria-hidden="true"></i><span data-key="viewSource">Source</span></a>
                     <button type="button" class="btn share-btn"><i class="fas fa-share-nodes" aria-hidden="true"></i><span data-key="shareGame">Share</span></button>
                 </div>
                 <div id="share-status" class="share-status" role="status" aria-live="polite"></div>
@@ -73,70 +77,70 @@
                 <div class="hero-specs">
                     <div class="hero-spec-item">
                         <span class="hero-spec-value">08</span>
-                        <span class="hero-spec-label" data-key="specTitles">Playable Originals</span>
+                        <span class="hero-spec-label" data-key="specTitles">Handwritten Games</span>
                     </div>
                     <div class="hero-spec-item">
-                        <span class="hero-spec-value">0 KB</span>
-                        <span class="hero-spec-label" data-key="specDeps">External Frameworks</span>
+                        <span class="hero-spec-value">0</span>
+                        <span class="hero-spec-label" data-key="specDeps">Ads or Sign-ups</span>
                     </div>
                     <div class="hero-spec-item">
-                        <span class="hero-spec-value">120 Hz</span>
-                        <span class="hero-spec-label" data-key="specPhysics">Fixed-Step Physics</span>
+                        <span class="hero-spec-value" data-key="specPhysicsValue">Offline</span>
+                        <span class="hero-spec-label" data-key="specPhysics">Works Offline</span>
                     </div>
                 </div>
             </div>
 
             <div class="hero-visual">
-                <div class="studio-console" aria-label="Featured Engine Specimens">
+                <div class="studio-console" aria-label="Quick picks">
                     <div class="studio-console-bar">
-                        <span class="studio-console-title"><span class="studio-led" aria-hidden="true"></span><span>GV // ENGINE SPECIMENS</span></span>
-                        <span>VANILLA · CANVAS 2D</span>
+                        <span class="studio-console-title"><span class="studio-led" aria-hidden="true"></span><span data-key="consoleDeskTitle">ON THE DESK</span></span>
+                        <span>HTML · CANVAS</span>
                     </div>
                     <div class="console-grid">
                         <a href="platformer.html" class="console-module">
                             <div class="console-module-top">
-                                <span>01 / PHYSICS</span>
+                                <span>01</span>
                                 <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18h5l3-7 4 4 4-9"/><circle cx="19" cy="6" r="1.5" fill="currentColor"/></svg>
                             </div>
                             <div>
                                 <div class="console-module-name" data-key="platformerTitle">Starbound Sprint</div>
-                                <div class="console-module-spec" data-key="consoleSpec1">120Hz · Verified Levels</div>
+                                <div class="console-module-spec" data-key="consoleSpec1">Platformer · Every jump verified</div>
                             </div>
                         </a>
                         <a href="gomoku.html" class="console-module">
                             <div class="console-module-top">
-                                <span>02 / SEARCH</span>
+                                <span>02</span>
                                 <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9.5 4v16M14.5 4v16M4 9.5h16M4 14.5h16"/><circle cx="9.5" cy="9.5" r="2" fill="currentColor"/></svg>
                             </div>
                             <div>
                                 <div class="console-module-name" data-key="gomokuTitle">Gomoku</div>
-                                <div class="console-module-spec" data-key="consoleSpec2">15×15 · 2-Ply Threat AI</div>
+                                <div class="console-module-spec" data-key="consoleSpec2">15×15 board · Undo &amp; CPU</div>
                             </div>
                         </a>
                         <a href="solitaire.html" class="console-module">
                             <div class="console-module-top">
-                                <span>03 / SOLVER</span>
+                                <span>03</span>
                                 <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="11" height="16" rx="2"/><path d="M9 21h9a2 2 0 0 0 2-2V8"/><path d="M10.5 9.5l1.5 2-1.5 2-1.5-2z" fill="currentColor"/></svg>
                             </div>
                             <div>
                                 <div class="console-module-name" data-key="solitaireTitle">Solitaire</div>
-                                <div class="console-module-spec" data-key="consoleSpec3">Solvable Deal · Hints</div>
+                                <div class="console-module-spec" data-key="consoleSpec3">Winnable deals · Drag &amp; hints</div>
                             </div>
                         </a>
                         <a href="snake.html" class="console-module">
                             <div class="console-module-top">
-                                <span>04 / ARCADE</span>
+                                <span>04</span>
                                 <svg class="console-module-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 17h6v-6h6V7"/><circle cx="19" cy="7" r="1.5" fill="currentColor"/><circle cx="6" cy="7" r="2"/></svg>
                             </div>
                             <div>
                                 <div class="console-module-name" data-key="snakeTitle">Snake</div>
-                                <div class="console-module-spec" data-key="consoleSpec4">Input Queue · Portals</div>
+                                <div class="console-module-spec" data-key="consoleSpec4">Queued turns · Portal mode</div>
                             </div>
                         </a>
                     </div>
                     <div class="studio-console-foot">
-                        <span>RUNTIME: STATIC CLIENT</span>
-                        <span>OFFLINE PWA · BILINGUAL</span>
+                        <span data-key="consoleFootLeft">PLAIN WEB · INSTANT PLAY</span>
+                        <span data-key="consoleFootRight">DESKTOP &amp; TOUCH</span>
                     </div>
                 </div>
             </div>
@@ -145,13 +149,13 @@
         <!-- 01 / CATALOG -->
         <section id="games" class="games-section">
             <div class="section-header">
-                <div class="section-kicker" data-key="kickerCatalog">01 / CATALOG</div>
-                <h2 data-key="allGames">Interactive Works</h2>
-                <p data-key="browseGames">Eight standalone titles built natively for precision desktop and touch play.</p>
+                <div class="section-kicker" data-key="kickerCatalog">GAMES</div>
+                <h2 class="ink-title" data-key="allGames">Pick a Game</h2>
+                <p data-key="browseGames">Keyboard on desktop, tap or swipe on mobile.</p>
             </div>
 
             <div class="category-filter">
-                <button class="filter-btn active" data-filter="all" data-key="allGames" aria-pressed="true">All</button>
+                <button class="filter-btn active" data-filter="all" data-key="filterAll" aria-pressed="true">All</button>
                 <button class="filter-btn" data-filter="arcade" data-key="arcade" aria-pressed="false">Arcade</button>
                 <button class="filter-btn" data-filter="strategy" data-key="strategy" aria-pressed="false">Strategy</button>
                 <button class="filter-btn" data-filter="puzzle" data-key="puzzle" aria-pressed="false">Puzzle</button>
@@ -383,9 +387,9 @@
         <!-- 02 / LIVE EXHIBIT -->
         <section id="featured" class="featured-section">
             <div class="section-header">
-                <div class="section-kicker" data-key="kickerExhibit">02 / LIVE EXHIBIT</div>
-                <h2 data-key="featuredGame">Interactive Specimen</h2>
-                <p data-key="tryPopular">Play directly on the page — zero loading screen, local record tracking.</p>
+                <div class="section-kicker" data-key="kickerExhibit">RIGHT HERE</div>
+                <h2 class="ink-title" data-key="featuredGame">Warm Up Here</h2>
+                <p data-key="tryPopular">Don’t feel like switching pages? Clear this 4×4 deck right here.</p>
             </div>
             <div class="featured-game-container">
                 <div id="featured-game" class="featured-game-card">
@@ -419,9 +423,9 @@
         <!-- 03 / LOCAL TELEMETRY (Zero Emojis — Bespoke Geometric Monoline SVGs) -->
         <section id="progress" class="progress-section">
             <div class="section-header">
-                <div class="section-kicker" data-key="kickerTelemetry">03 / TELEMETRY</div>
-                <h2 data-key="localProgressTitle">Local Performance Ledger</h2>
-                <p data-key="localProgressSubtitle">Personal bests stored exclusively in browser localStorage — zero accounts, zero tracking.</p>
+                <div class="section-kicker" data-key="kickerTelemetry">RECORDS</div>
+                <h2 class="ink-title" data-key="localProgressTitle">Your Best Runs</h2>
+                <p data-key="localProgressSubtitle">Stored right in your browser — nothing gets sent anywhere.</p>
             </div>
             <div class="progress-grid">
                 <article class="progress-card">
@@ -495,9 +499,9 @@
         <!-- 04 / ARCHITECTURE -->
         <section id="about" class="about-section">
             <div class="section-header">
-                <div class="section-kicker" data-key="kickerArch">04 / ARCHITECTURE</div>
-                <h2 data-key="aboutTitle">Engineering Principles</h2>
-                <p data-key="aboutSubtitle">Crafted without frameworks, bundlers, or external runtime dependencies.</p>
+                <div class="section-kicker" data-key="kickerArch">NOTES</div>
+                <h2 class="ink-title" data-key="aboutTitle">About These Pages</h2>
+                <p data-key="aboutSubtitle">No heavy frameworks or trackers — just a handful of classic games rebuilt until they feel right.</p>
             </div>
             <div class="about-content">
                 <article class="arch-pillar">
