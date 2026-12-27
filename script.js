@@ -646,8 +646,82 @@ function updatePageLanguage(lang) {
 }
 
 
+function initConsoleFlipCalendar() {
+    const slots = Array.from(document.querySelectorAll('.console-flip-slot'));
+    if (!slots.length) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let consoleVisible = true;
+
+    const consoleEl = document.querySelector('.studio-console');
+    if (consoleEl && 'IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            consoleVisible = entries[0].isIntersecting;
+        }, { threshold: 0.1 }).observe(consoleEl);
+    }
+
+    slots.forEach((slot, idx) => {
+        const faces = Array.from(slot.querySelectorAll('.flip-face'));
+        if (faces.length < 2) return;
+
+        let activeIndex = 0;
+        let hovered = false;
+        let flipping = false;
+        const firstDelay = Number(slot.dataset.flipDelay) || (2000 + idx * 1200);
+        const period = Number(slot.dataset.flipPeriod) || 5800;
+
+        slot.addEventListener('pointerenter', () => { hovered = true; });
+        slot.addEventListener('pointerleave', () => { hovered = false; });
+        slot.addEventListener('focusin', () => { hovered = true; });
+        slot.addEventListener('focusout', () => { hovered = false; });
+
+        function doFlip() {
+            if (hovered || flipping || document.hidden || !consoleVisible) return;
+            const nextIndex = (activeIndex + 1) % faces.length;
+            const currentFace = faces[activeIndex];
+            const nextFace = faces[nextIndex];
+
+            if (reduced) {
+                currentFace.classList.remove('is-active');
+                currentFace.classList.add('is-hidden');
+                currentFace.setAttribute('tabindex', '-1');
+                nextFace.classList.remove('is-hidden');
+                nextFace.classList.add('is-active');
+                nextFace.removeAttribute('tabindex');
+                activeIndex = nextIndex;
+                return;
+            }
+
+            flipping = true;
+            currentFace.classList.remove('is-active', 'flip-in');
+            currentFace.classList.add('flip-out');
+            currentFace.setAttribute('tabindex', '-1');
+
+            setTimeout(() => {
+                nextFace.classList.remove('is-hidden', 'flip-out');
+                nextFace.classList.add('flip-in');
+                nextFace.removeAttribute('tabindex');
+            }, 170);
+
+            setTimeout(() => {
+                currentFace.classList.remove('flip-out');
+                currentFace.classList.add('is-hidden');
+                nextFace.classList.remove('flip-in');
+                nextFace.classList.add('is-active');
+                activeIndex = nextIndex;
+                flipping = false;
+            }, 730);
+        }
+
+        setTimeout(() => {
+            doFlip();
+            setInterval(doFlip, period);
+        }, firstDelay);
+    });
+}
+
 // Initialize language on page load
 document.addEventListener('DOMContentLoaded', function() {
+    initConsoleFlipCalendar();
     const initialLang = getCurrentLanguage();
     
     // 设置下拉菜单语言
