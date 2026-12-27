@@ -624,21 +624,433 @@ html[lang="en"] .ink-seal {
     font-weight: 600;
 }
 
-/* Dark Anodized Studio Showcase Console (Replaces childish floating blobs) */
+/* ==========================================================================
+   3D Extruded Magnetic-Levitation Studio Console + Coupled Floor Shadow
+   ========================================================================== */
 .hero-visual {
     width: 100%;
+    position: relative;
 }
 
+.console-levitation-stage {
+    --slab-depth: 26px;
+    --slab-half: 13px;
+    --slab-radius: 12px;
+    position: relative;
+    width: 100%;
+    padding: 14px 2px 62px;
+    perspective: 1380px;
+    perspective-origin: 50% 44%;
+}
+
+.console-slab-rotor {
+    position: relative;
+    width: 100%;
+    transform-style: preserve-3d;
+    transform: translate3d(0, -8px, 0) rotateX(9.5deg) rotateY(-20deg) rotateZ(-1.6deg);
+    will-change: transform;
+}
+
+/* Front & Back Faces */
 .studio-console {
-    background: #14171d;
+    background: linear-gradient(155deg, #191d25 0%, #13161d 55%, #0f1218 100%);
     color: #f2eee6;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--slab-radius);
     padding: 1.2rem;
     box-shadow:
-        0 26px 60px rgba(19, 21, 25, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.65);
     position: relative;
+}
+
+.console-face-front {
+    transform: translateZ(var(--slab-half));
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transform-style: flat;
+}
+
+/* Dynamic Studio Specular Glare + Directional Turn Shading on Front Face */
+.console-face-front::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 8;
+    background:
+        linear-gradient(
+            118deg,
+            transparent calc(var(--glare-pos, 32%) - 22%),
+            rgba(255, 252, 245, calc(var(--glare-alpha, 0.08))) var(--glare-pos, 32%),
+            transparent calc(var(--glare-pos, 32%) + 22%)
+        ),
+        rgba(8, 10, 14, var(--front-shade, 0));
+}
+
+/* Solid CNC-Machined 3D Extruded Side Walls (26px depth into the page) */
+.slab-wall {
+    position: absolute;
+    pointer-events: none;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-sizing: border-box;
+}
+
+.slab-wall-right,
+.slab-wall-left {
+    top: 11px;
+    bottom: 11px;
+    width: var(--slab-depth);
+    background: linear-gradient(
+        90deg,
+        #545e72 0%,
+        #2b313e 9%,
+        #1e232d 43%,
+        #0c0e13 46%,
+        #737e93 50%,
+        #0c0e13 54%,
+        #181c24 57%,
+        #222834 91%,
+        #485164 100%
+    );
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(0, 0, 0, 0.55);
+}
+
+/* Subtle machined vermilion index dash along the right & left titanium rails */
+.slab-wall-right::after,
+.slab-wall-left::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 16%;
+    width: 2px;
+    height: 36px;
+    transform: translateX(-50%);
+    border-radius: 2px;
+    background: linear-gradient(180deg, rgba(235, 90, 56, 0.15), #eb5a38 50%, rgba(235, 90, 56, 0.15));
+    box-shadow: 0 0 8px rgba(235, 90, 56, 0.55);
+}
+
+.slab-wall-right {
+    right: 0;
+    transform: translateX(var(--slab-half)) rotateY(90deg);
+    filter: brightness(var(--wall-r-bright, 1.08));
+}
+
+.slab-wall-left {
+    left: 0;
+    transform: translateX(calc(var(--slab-half) * -1)) rotateY(-90deg);
+    filter: brightness(var(--wall-l-bright, 0.84));
+}
+
+.slab-wall-top,
+.slab-wall-bottom {
+    left: 11px;
+    right: 11px;
+    height: var(--slab-depth);
+    background: linear-gradient(
+        180deg,
+        #586276 0%,
+        #2d3442 9%,
+        #1f242f 43%,
+        #0d1016 46%,
+        #768196 50%,
+        #0d1016 54%,
+        #181c24 57%,
+        #232936 91%,
+        #485164 100%
+    );
+}
+
+.slab-wall-top {
+    top: 0;
+    transform: translateY(calc(var(--slab-half) * -1)) rotateX(90deg);
+    filter: brightness(1.16);
+}
+
+.slab-wall-bottom {
+    bottom: 0;
+    transform: translateY(var(--slab-half)) rotateX(-90deg);
+    filter: brightness(0.68);
+}
+
+/* 45-degree Machined Corner Chamfer Bevels (Sealing rounded corners at every angle) */
+.slab-corner {
+    position: absolute;
+    width: 14px;
+    height: var(--slab-depth);
+    pointer-events: none;
+    background: linear-gradient(
+        180deg,
+        #4e5769 0%,
+        #262c38 10%,
+        #1b2029 44%,
+        #6c778c 50%,
+        #161a22 56%,
+        #222834 90%,
+        #424b5c 100%
+    );
+}
+
+.slab-corner-tl {
+    left: -7px;
+    top: calc(var(--slab-half) * -1);
+    transform: translate(5.3px, 5.3px) rotateZ(-45deg) rotateX(90deg);
+}
+
+.slab-corner-tr {
+    right: -7px;
+    top: calc(var(--slab-half) * -1);
+    transform: translate(-5.3px, 5.3px) rotateZ(45deg) rotateX(90deg);
+}
+
+.slab-corner-br {
+    right: -7px;
+    bottom: calc(var(--slab-half) * -1);
+    transform: translate(-5.3px, -5.3px) rotateZ(135deg) rotateX(90deg);
+}
+
+.slab-corner-bl {
+    left: -7px;
+    bottom: calc(var(--slab-half) * -1);
+    transform: translate(5.3px, -5.3px) rotateZ(-135deg) rotateX(90deg);
+}
+
+/* Dual Solid Inner Backing Cores to Prevent Subpixel Light Leaks */
+.slab-core {
+    position: absolute;
+    inset: 1px;
+    border-radius: calc(var(--slab-radius) - 1px);
+    background: #141820;
+    border: 1px solid #2b3240;
+    pointer-events: none;
+}
+
+.slab-core-a { transform: translateZ(10.5px); }
+.slab-core-b { transform: translateZ(-10.5px); }
+
+/* Engraved Matte-Obsidian Studio Backplate */
+.console-face-back {
+    position: absolute;
+    inset: 0;
+    border-radius: var(--slab-radius);
+    transform: rotateY(180deg) translateZ(var(--slab-half));
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    background:
+        radial-gradient(circle at 50% 44%, rgba(255, 250, 240, 0.055), transparent 58%),
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.014) 0 1px,
+            transparent 1px 4px
+        ),
+        linear-gradient(155deg, #1b1f29 0%, #12151c 56%, #0c0f14 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(0, 0, 0, 0.7);
+    padding: 1.2rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    color: #e6e2da;
+    overflow: hidden;
+}
+
+.console-face-back::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+        linear-gradient(
+            118deg,
+            transparent calc(var(--glare-pos, 32%) - 22%),
+            rgba(255, 252, 245, calc(var(--glare-alpha, 0.08))) var(--glare-pos, 32%),
+            transparent calc(var(--glare-pos, 32%) + 22%)
+        ),
+        rgba(8, 10, 14, var(--back-shade, 0));
+}
+
+.backplate-screws i {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #667084, #1e232e 70%);
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.backplate-screws i:nth-child(1) { top: 10px; left: 10px; }
+.backplate-screws i:nth-child(2) { top: 10px; right: 10px; }
+.backplate-screws i:nth-child(3) { bottom: 10px; left: 10px; }
+.backplate-screws i:nth-child(4) { bottom: 10px; right: 10px; }
+
+.backplate-top,
+.backplate-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.09em;
+    color: #8f97a5;
+    position: relative;
+    z-index: 1;
+}
+
+.backplate-top {
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.backplate-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #e6e2da;
+    font-weight: 700;
+}
+
+.backplate-bottom {
+    padding-top: 0.8rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.backplate-cue {
+    color: #eb5a38;
+    font-weight: 650;
+}
+
+.backplate-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 0.65rem;
+    padding: 1.4rem 1rem;
+    position: relative;
+    z-index: 1;
+}
+
+.backplate-emblem {
+    width: 62px;
+    height: 62px;
+    border-radius: 14px;
+    border: 1px solid rgba(242, 238, 230, 0.16);
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.35));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 10px 24px rgba(0, 0, 0, 0.42);
+    display: grid;
+    place-items: center;
+    margin-bottom: 0.25rem;
+}
+
+.backplate-seal {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 1.6px solid #eb5a38;
+    border-radius: 5px;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    color: #eb5a38;
+    line-height: 1;
+    transform: rotate(-4deg);
+    box-shadow: 0 0 14px rgba(235, 90, 56, 0.22);
+}
+
+.backplate-motto {
+    font-family: var(--font-display);
+    font-size: 1.45rem;
+    letter-spacing: 0.12em;
+    color: #f4f0e8;
+}
+
+html[lang="en"] .backplate-motto {
+    font-family: var(--font-display-en);
+    font-size: 1.35rem;
+    letter-spacing: 0.03em;
+}
+
+.backplate-sub {
+    font-size: 0.84rem;
+    color: #9ba3b2;
+    letter-spacing: 0.04em;
+}
+
+.backplate-specs {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.35rem;
+}
+
+.backplate-specs span {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: #b4bccb;
+    padding: 0.24rem 0.56rem;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+/* Physically Coupled Multi-Layer Levitation Floor Shadow */
+.console-floor-shadow {
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    bottom: 6px;
+    height: 44px;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.console-shadow-ambient,
+.console-shadow-core {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    border-radius: 50%;
+    transform-origin: 50% 50%;
+    will-change: transform, opacity;
+}
+
+.console-shadow-ambient {
+    width: 100%;
+    height: 44px;
+    margin-left: -50%;
+    margin-top: -22px;
+    background: radial-gradient(
+        ellipse 50% 50% at 50% 50%,
+        rgba(19, 21, 25, 0.32) 0%,
+        rgba(34, 30, 26, 0.17) 44%,
+        rgba(19, 21, 25, 0.05) 68%,
+        rgba(19, 21, 25, 0) 82%
+    );
+    transform: translate3d(10px, 0, 0) scale(0.98, 1);
+    opacity: 0.85;
+}
+
+.console-shadow-core {
+    width: 82%;
+    height: 22px;
+    margin-left: -41%;
+    margin-top: -11px;
+    background: radial-gradient(
+        ellipse 50% 50% at 50% 50%,
+        rgba(12, 14, 18, 0.56) 0%,
+        rgba(16, 18, 24, 0.30) 46%,
+        rgba(12, 14, 18, 0) 78%
+    );
+    transform: translate3d(8px, 0, 0) scale(0.94, 0.96);
+    opacity: 0.80;
 }
 
 .studio-console-bar {
@@ -1674,6 +2086,24 @@ body.dark-theme .progress-achievement.unlocked {
     color: #5eead4;
 }
 
+body.dark-theme .console-shadow-ambient {
+    background: radial-gradient(
+        ellipse 50% 50% at 50% 50%,
+        rgba(0, 0, 0, 0.78) 0%,
+        rgba(0, 0, 0, 0.42) 48%,
+        rgba(0, 0, 0, 0) 78%
+    );
+}
+
+body.dark-theme .console-shadow-core {
+    background: radial-gradient(
+        ellipse 50% 50% at 50% 50%,
+        rgba(0, 0, 0, 0.92) 0%,
+        rgba(235, 90, 56, 0.09) 52%,
+        rgba(0, 0, 0, 0) 80%
+    );
+}
+
 /* ==========================================================================
    Scroll Reveal & Accessibility
    ========================================================================== */
@@ -1724,6 +2154,7 @@ body.dark-theme .progress-achievement.unlocked {
     .reveal-pending { transform: none; }
     .ink-char { opacity: 1; filter: none; transform: none; }
     .ink-seal { opacity: 0.86; transform: rotate(-4deg) scale(1); }
+    .console-slab-rotor { transform: translate3d(0, -6px, 0) rotateX(8deg) rotateY(-16deg) rotateZ(-1.2deg); }
 }
 
 /* ==========================================================================
@@ -1977,6 +2408,12 @@ body.dark-theme .progress-achievement.unlocked {
     .games-grid,
     .console-grid {
         grid-template-columns: 1fr;
+    }
+
+    .console-levitation-stage {
+        --slab-depth: 20px;
+        --slab-half: 10px;
+        padding: 10px 4px 44px;
     }
 
     .controls {

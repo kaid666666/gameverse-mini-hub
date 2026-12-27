@@ -646,13 +646,181 @@ function updatePageLanguage(lang) {
 }
 
 
+function initConsoleLevitation3D() {
+    const stage = document.querySelector('.console-levitation-stage');
+    const rotor = stage ? stage.querySelector('.console-slab-rotor') : null;
+    if (!stage || !rotor) return;
+
+    const frontFace = rotor.querySelector('.console-face-front');
+    const backFace = rotor.querySelector('.console-face-back');
+    const coreShadow = stage.querySelector('.console-shadow-core');
+    const ambShadow = stage.querySelector('.console-shadow-ambient');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let visible = true;
+    let hovered = false;
+    let pointerNx = 0;
+    let pointerNy = 0;
+
+    // Start angled gracefully at -22deg so front cards AND 3D right/bottom thickness shine immediately
+    let yaw = -22;
+    let pitch = 9.5;
+    let roll = -1.6;
+    let floatY = -8;
+    let lastTs = 0;
+    let simTime = 0;
+    let rafId = 0;
+
+    // Expose front-visibility flag so flip-calendar only animates while front is visible
+    stage.dataset.facingFront = 'true';
+
+    function applyPose(yDeg, pDeg, rDeg, yPx) {
+        rotor.style.transform = `translate3d(0, ${yPx.toFixed(2)}px, 0) rotateX(${pDeg.toFixed(2)}deg) rotateY(${yDeg.toFixed(2)}deg) rotateZ(${rDeg.toFixed(2)}deg)`;
+
+        const yawRad = (yDeg * Math.PI) / 180;
+        const cosY = Math.cos(yawRad);
+        const sinY = Math.sin(yawRad);
+        const absCos = Math.abs(cosY);
+        const facingFront = cosY >= 0;
+
+        stage.dataset.facingFront = facingFront ? 'true' : 'false';
+        if (frontFace) {
+            frontFace.style.pointerEvents = facingFront ? 'auto' : 'none';
+            // Directional specular sweep + natural darkening when angled toward 90deg
+            const glarePos = 50 - sinY * 42;
+            const glareAlpha = 0.04 + absCos * 0.065;
+            const frontShade = Math.max(0, 1 - absCos) * 0.24;
+            frontFace.style.setProperty('--glare-pos', `${glarePos.toFixed(1)}%`);
+            frontFace.style.setProperty('--glare-alpha', glareAlpha.toFixed(3));
+            frontFace.style.setProperty('--front-shade', frontShade.toFixed(3));
+        }
+        if (backFace) {
+            const backGlarePos = 50 + sinY * 42;
+            const backGlareAlpha = 0.035 + absCos * 0.06;
+            const backShade = Math.max(0, 1 - absCos) * 0.24;
+            backFace.style.setProperty('--glare-pos', `${backGlarePos.toFixed(1)}%`);
+            backFace.style.setProperty('--glare-alpha', backGlareAlpha.toFixed(3));
+            backFace.style.setProperty('--back-shade', backShade.toFixed(3));
+        }
+
+        // Dynamic metallic edge lighting synced to upper-left studio key light
+        const rightBright = 0.92 - sinY * 0.34;
+        const leftBright = 0.92 + sinY * 0.34;
+        rotor.style.setProperty('--wall-r-bright', rightBright.toFixed(3));
+        rotor.style.setProperty('--wall-l-bright', leftBright.toFixed(3));
+
+        // Normalized levitation height: 0 (lowest dip) -> 1 (highest peak)
+        const lift = Math.max(0, Math.min(1, (-yPx - 1.5) / 13.5));
+
+        // Physically coupled dual-layer ground cast shadow
+        const skewDeg = (-sinY * 10).toFixed(2);
+        if (coreShadow) {
+            const coreSx = 0.28 + 0.72 * absCos;
+            const coreSy = 0.96 - lift * 0.12 + (1 - absCos) * 0.08;
+            const coreTx = 9 + sinY * 14;
+            const coreOp = (0.86 - lift * 0.22) * (0.76 + 0.24 * absCos);
+            coreShadow.style.transform = `translate3d(${coreTx.toFixed(2)}px, 0, 0) skewX(${skewDeg}deg) scale(${coreSx.toFixed(3)}, ${coreSy.toFixed(3)})`;
+            coreShadow.style.opacity = coreOp.toFixed(3);
+        }
+        if (ambShadow) {
+            const ambSx = 0.50 + 0.50 * absCos + lift * 0.08;
+            const ambSy = 0.94 + lift * 0.16;
+            const ambTx = 12 + sinY * 10;
+            const ambOp = (0.86 - lift * 0.16) * (0.78 + 0.22 * absCos);
+            ambShadow.style.transform = `translate3d(${ambTx.toFixed(2)}px, 0, 0) skewX(${skewDeg}deg) scale(${ambSx.toFixed(3)}, ${ambSy.toFixed(3)})`;
+            ambShadow.style.opacity = ambOp.toFixed(3);
+        }
+    }
+
+    if (reduced) {
+        applyPose(-18, 8.5, -1.2, -7);
+        return;
+    }
+
+    stage.addEventListener('pointerenter', () => {
+        hovered = true;
+    });
+
+    stage.addEventListener('pointermove', (e) => {
+        const rect = stage.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        pointerNx = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+        pointerNy = Math.max(-1, Math.min(1, ((e.clientY - rect.top) / rect.height - 0.5) * 2));
+    }, { passive: true });
+
+    stage.addEventListener('pointerleave', () => {
+        hovered = false;
+        pointerNx = 0;
+        pointerNy = 0;
+    });
+
+    stage.addEventListener('focusin', () => { hovered = true; });
+    stage.addEventListener('focusout', (e) => {
+        if (!stage.contains(e.relatedTarget)) hovered = false;
+    });
+
+    if ('IntersectionObserver' in window) {
+        new IntersectionObserver(entries => {
+            visible = entries[0].isIntersecting;
+            if (visible && !rafId) {
+                lastTs = 0;
+                rafId = requestAnimationFrame(tick);
+            }
+        }, { threshold: 0.05 }).observe(stage);
+    }
+
+    function tick(ts) {
+        if (!visible) {
+            rafId = 0;
+            return;
+        }
+        if (!lastTs) lastTs = ts;
+        const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        simTime += dt;
+
+        // Gentle magnetic vertical levitation bobbing
+        const targetFloatY = -8.5 + Math.sin(simTime * 1.18) * 5.8;
+
+        if (hovered) {
+            // Smoothly brake and orient front face toward user with tactile cursor tilt
+            const nearestFront = Math.round(yaw / 360) * 360;
+            const targetYaw = nearestFront + pointerNx * 11;
+            const targetPitch = 7.5 - pointerNy * 6;
+            const targetRoll = -pointerNx * 1.2;
+            const ease = 1 - Math.exp(-7.5 * dt);
+            yaw += (targetYaw - yaw) * ease;
+            pitch += (targetPitch - pitch) * ease;
+            roll += (targetRoll - roll) * ease;
+            floatY += (targetFloatY - 2 - floatY) * ease;
+        } else {
+            // Continuous slow magnetic-levitation spin in place (~22.5s per full 360deg turn)
+            yaw += 16 * dt;
+            const targetPitch = 9.5 + Math.sin(simTime * 0.72) * 2.6;
+            const targetRoll = -1.8 + Math.cos(simTime * 0.56) * 1.3;
+            const ease = 1 - Math.exp(-3.8 * dt);
+            pitch += (targetPitch - pitch) * ease;
+            roll += (targetRoll - roll) * ease;
+            floatY += (targetFloatY - floatY) * ease;
+        }
+
+        applyPose(yaw, pitch, roll, floatY);
+        rafId = requestAnimationFrame(tick);
+    }
+
+    // Also allow testing/inspecting exact pose angles cleanly if needed
+    applyPose(yaw, pitch, roll, floatY);
+    rafId = requestAnimationFrame(tick);
+}
+
 function initConsoleFlipCalendar() {
     const slots = Array.from(document.querySelectorAll('.console-flip-slot'));
     if (!slots.length) return;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let consoleVisible = true;
 
-    const consoleEl = document.querySelector('.studio-console');
+    const consoleStage = document.querySelector('.console-levitation-stage');
+    const consoleEl = consoleStage || document.querySelector('.studio-console');
     if (consoleEl && 'IntersectionObserver' in window) {
         new IntersectionObserver(entries => {
             consoleVisible = entries[0].isIntersecting;
@@ -675,7 +843,8 @@ function initConsoleFlipCalendar() {
         slot.addEventListener('focusout', () => { hovered = false; });
 
         function doFlip() {
-            if (hovered || flipping || document.hidden || !consoleVisible) return;
+            const facingFront = !consoleStage || consoleStage.dataset.facingFront !== 'false';
+            if (hovered || flipping || document.hidden || !consoleVisible || !facingFront) return;
             const nextIndex = (activeIndex + 1) % faces.length;
             const currentFace = faces[activeIndex];
             const nextFace = faces[nextIndex];
@@ -721,6 +890,7 @@ function initConsoleFlipCalendar() {
 
 // Initialize language on page load
 document.addEventListener('DOMContentLoaded', function() {
+    initConsoleLevitation3D();
     initConsoleFlipCalendar();
     const initialLang = getCurrentLanguage();
     
