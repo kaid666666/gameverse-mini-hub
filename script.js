@@ -218,7 +218,7 @@ window.addEventListener('pageshow', updateLocalProgress);
 document.addEventListener('gameverseStatsUpdated', updateLocalProgress);
 
 function ensureInkWashFilter() {
-    if (document.getElementById('ink-wash-halo')) return;
+    if (document.getElementById('ink-smoke-wisp')) return;
     const svgNS = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(svgNS, 'svg');
     svg.setAttribute('class', 'ink-svg-defs');
@@ -226,15 +226,34 @@ function ensureInkWashFilter() {
     svg.setAttribute('width', '0');
     svg.setAttribute('height', '0');
     svg.innerHTML =
-        '<defs><filter id="ink-wash-halo" x="-20%" y="-40%" width="140%" height="180%">' +
-        '<feTurbulence type="fractalNoise" baseFrequency="0.028 0.055" numOctaves="4" seed="7" result="noise"/>' +
-        '<feDisplacementMap in="SourceGraphic" in2="noise" scale="22" xChannelSelector="R" yChannelSelector="G"/>' +
-        '<feGaussianBlur stdDeviation="5"/>' +
-        '</filter></defs>';
+        '<defs>' +
+        '<filter id="ink-wash-halo" x="-45%" y="-90%" width="190%" height="280%">' +
+        '<feTurbulence type="fractalNoise" baseFrequency="0.022 0.042" numOctaves="4" seed="7" result="noise"/>' +
+        '<feDisplacementMap in="SourceGraphic" in2="noise" scale="28" xChannelSelector="R" yChannelSelector="G"/>' +
+        '<feGaussianBlur stdDeviation="6"/>' +
+        '</filter>' +
+        '<filter id="ink-smoke-wisp" x="-45%" y="-90%" width="190%" height="280%">' +
+        '<feTurbulence type="fractalNoise" baseFrequency="0.036 0.068" numOctaves="5" seed="19" result="smoke"/>' +
+        '<feDisplacementMap in="SourceGraphic" in2="smoke" scale="34" xChannelSelector="R" yChannelSelector="G"/>' +
+        '<feGaussianBlur stdDeviation="4.5"/>' +
+        '</filter>' +
+        '</defs>';
     document.body.prepend(svg);
 }
 
 let inkObserver = null;
+
+function createSmokeField() {
+    const field = document.createElement('span');
+    field.className = 'ink-smoke-field';
+    field.setAttribute('aria-hidden', 'true');
+    for (let i = 1; i <= 3; i++) {
+        const wisp = document.createElement('span');
+        wisp.className = `ink-wisp ink-wisp-${i}`;
+        field.appendChild(wisp);
+    }
+    return field;
+}
 
 function prepareInkTitle(el, immediate) {
     if (!el) return;
@@ -244,6 +263,7 @@ function prepareInkTitle(el, immediate) {
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         el.textContent = raw;
+        el.appendChild(createSmokeField());
         el.classList.add('ink-live');
         return;
     }
@@ -252,6 +272,7 @@ function prepareInkTitle(el, immediate) {
     const tokens = hasCjk ? Array.from(raw) : raw.split(/(\s+)/);
     el.textContent = '';
     el.classList.remove('ink-live');
+    el.appendChild(createSmokeField());
 
     let idx = 0;
     tokens.forEach(token => {
