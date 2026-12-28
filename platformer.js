@@ -2184,16 +2184,26 @@
             const prevPlatTop = p.y - p.dy;
             const currPlatTop = p.y;
             const strictOverlapX = player.x + player.w - 3 > p.x && player.x + 3 < p.x + p.w;
-            const snapOverlapX = !strictOverlapX && player.x + player.w + PHYSICS.LEDGE_SNAP_X > p.x && player.x - PHYSICS.LEDGE_SNAP_X < p.x + p.w;
 
             const ridingThis = strictOverlapX && wasOnGround && prevGroundPlat === p && player.vy >= 0;
-            const landingFromAir = (strictOverlapX || snapOverlapX) && player.vy >= Math.min(0, p.dy / dt) - 25 && prevBottom <= prevPlatTop + 8 && player.y + player.h >= currPlatTop - 1;
-            if (ridingThis || landingFromAir) {
-                // Celeste-style Toe-Snap Ledge Forgiveness: if barely grazing corner while landing, nudge smoothly onto lip
-                if (snapOverlapX && !strictOverlapX) {
-                    if (player.x + player.w * 0.5 < p.x) player.x = p.x - player.w + 8;
-                    else player.x = p.x + p.w - 8;
+            const verticalCross = prevBottom <= prevPlatTop + 8 && player.y + player.h >= currPlatTop - 1;
+            const strictLanding = strictOverlapX && player.vy >= Math.min(0, p.dy / dt) - 25 && verticalCross;
+
+            // Celeste-style Toe-Snap Ledge Forgiveness: ONLY when genuinely falling from mid-air onto a ledge lip,
+            // NEVER when walking off a platform (wasOnGround) or moving away from the edge!
+            let snapSide = 0; // -1 = left lip, +1 = right lip
+            if (!strictOverlapX && !wasOnGround && prevGroundPlat !== p && player.vy > 60 && verticalCross) {
+                if (player.vx >= -10 && player.x + player.w > p.x - PHYSICS.LEDGE_SNAP_X && player.x + player.w <= p.x + 3) {
+                    snapSide = -1;
+                } else if (player.vx <= 10 && player.x < p.x + p.w + PHYSICS.LEDGE_SNAP_X && player.x >= p.x + p.w - 3) {
+                    snapSide = 1;
                 }
+            }
+
+            if (ridingThis || strictLanding || snapSide !== 0) {
+                if (snapSide === -1) player.x = p.x - player.w + 5;
+                else if (snapSide === 1) player.x = p.x + p.w - 5;
+
                 player.y = currPlatTop - player.h;
                 player.vy = 0; player.onGround = true; player.groundPlat = p;
                 player.coyote = PHYSICS.COYOTE_TIME; player.airJumps = maxAirJumps();
@@ -2213,10 +2223,11 @@
             }
         }
 
-        // Corner Mantle Forgiveness: if clipping the top 11px lip of a ledge horizontally, vault cleanly onto top!
-        if (!player.onGround && player.vy >= -95 && Math.abs(player.vx) > 75) {
+        // Corner Mantle Forgiveness: if clipping the top 11px lip of a ledge from mid-air, vault cleanly onto top!
+        if (!player.onGround && !wasOnGround && player.vy >= -95 && Math.abs(player.vx) > 75) {
             const pFoot = player.y + player.h;
             for (const p of level.platforms) {
+                if (p === prevGroundPlat) continue;
                 if (p.kind === 'crumble' && p.crumbleState === 'broken') continue;
                 if (pFoot > p.y && pFoot <= p.y + PHYSICS.CORNER_MANTLE_Y) {
                     const hitLeftLip = player.vx > 0 && player.x + player.w >= p.x - 2 && player.x + player.w <= p.x + 12;
