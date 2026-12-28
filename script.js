@@ -411,7 +411,7 @@ function updateCardRecordBadges(lang, stats, goals) {
             } : null;
         },
         'flappy bird': () => stats.flappy > 0 ? {
-            text: lang === 'zh' ? `飞过 ${stats.flappy} 根` : `Best ${stats.flappy}`,
+            text: lang === 'zh' ? `最高 ${stats.flappy} 分` : `Best ${stats.flappy}`,
             unlocked: stats.flappy >= goals.flappy
         } : null,
         'tic tac toe': () => stats.ttt > 0 ? {

@@ -25,6 +25,8 @@
     align-items: center;
     position: relative;
     overflow: hidden;
+    isolation: isolate;
+    z-index: 1;
 }
 
 /* Subtle architectural vignette frame */

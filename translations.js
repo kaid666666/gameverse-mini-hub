@@ -286,7 +286,7 @@ const translations = {
         goalMemory: '完成 1 局',
         goalSnake: '达到 10 分',
         goalG2048: '合成 2048',
-        goalFlappy: '飞过 5 根',
+        goalFlappy: '拿到 5 分',
         goalTtt: '玩满 5 局',
         goalSolitaire: '通关 1 局',
         goalGomoku: '赢下 1 局',

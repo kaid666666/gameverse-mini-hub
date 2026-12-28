@@ -2546,7 +2546,7 @@ body.dark-theme .sound-toggle:hover {
     position: absolute;
     top: 10px;
     right: 10px;
-    z-index: 4;
+    z-index: 20;
     display: inline-flex;
     align-items: center;
     gap: 0.34rem;
