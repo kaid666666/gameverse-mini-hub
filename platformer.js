@@ -15,7 +15,8 @@
         APEX_VY_THRESHOLD: 95,
         JUMP_CUT_MULT: 0.5,
         MAX_FALL_SPEED: 780,
-        GLIDE_FALL_SPEED: 165,
+        GLIDE_FALL_SPEED: 135,
+        EMPOWERED_GLIDE_SPEED: 64,
         MOVE_SPEED: 295,
         BOOST_SPEED_MULT: 1.48,
         GROUND_ACCEL: 2450,
@@ -1133,7 +1134,7 @@
         x: 72, y: 400, w: PHYSICS.PLAYER_W, h: PHYSICS.PLAYER_H,
         vx: 0, vy: 0, facing: 1, onGround: false, groundPlat: null,
         coyote: 0, airJumps: 1, dashReady: true, dashTimer: 0, dashCooldown: 0, dashDir: 1,
-        boostTimer: 0, gliding: false, invuln: 0, spawnX: 72, spawnY: 400,
+        boostTimer: 0, gliding: false, empoweredGlide: false, inUpdraft: false, invuln: 0, spawnX: 72, spawnY: 400,
         scaleX: 1, scaleY: 1, runCycle: 0, blinkTimer: 2.5, stepDustTimer: 0,
         scarf: [{ x: 72, y: 416 }, { x: 64, y: 416 }, { x: 56, y: 417 }, { x: 48, y: 418 }]
     };
@@ -1405,7 +1406,7 @@
             noteZh: '随时掌控空中节奏',
             noteEn: 'Master aerial flow',
             items: [
-                { icon: 'jump', nameZh: '可变跳 · 二段跳 · 滑翔', nameEn: 'Variable Jump & Glide', tagZh: 'Space / W', tagEn: 'Space / W', descZh: '轻按短跳、长按高跳，空中可二段跳；拥有疾风羽翼或御风披风时，下落长按即可轻盈滑翔。', descEn: 'Tap for a hop, hold for height, tap mid-air to double-jump; hold while falling with Feather/Cloak to glide.' },
+                { icon: 'jump', nameZh: '可变跳 · 二段跳 · 展翼滑翔', nameEn: 'Variable Jump & Wing Glide', tagZh: '长按 Space / W', tagEn: 'HOLD Space / W', descZh: '轻按短跳、长按高跳，空中可二段跳；下落时长按跳跃即可展翼轻盈滑翔，拥有疾风羽翼或御风披风更升级为超轻疾风翱翔！', descEn: 'Tap for a hop, hold for height, tap mid-air to double-jump; hold Jump while falling to spread wings and glide (Feather/Cloak upgrades to near-weightless soaring!).' },
                 { icon: 'dash', nameZh: '星光冲刺', nameEn: 'Star-Dash', tagZh: 'Shift / K / X', tagEn: 'Shift / K / X', descZh: '无重力极速横冲并自带无敌，可直接撞碎怪物！落地、弹簧、踩怪或触碰充能星晶立刻刷新。', descEn: 'Zero-gravity burst with invulnerability that smashes enemies! Refreshes on ground, spring, stomp, or crystal.' },
                 { icon: 'rank', nameZh: '三模式 & S/A/B 评级', nameEn: '3 Modes & S/A/B Rank', tagZh: '探索 / 疾风 / 每日', tagEn: 'Voyage / Blitz / Daily', descZh: '疾风模式提速且得分 ×1.5；每日星途采用当日固定种子并支持与个人最佳幽灵残影同屏竞速。', descEn: 'Blitz adds speed & ×1.5 score; Daily Run locks today’s seed and races your own Ghost Replay.' },
                 { icon: 'daily', nameZh: '每日星途 & 幽灵残影', nameEn: 'Daily Run & Ghost Replay', tagZh: '实时分段差', tagEn: 'LIVE SPLITS', descZh: '同日所有开局地图与赐福池一致；重开即召唤上一把个人最佳幽灵残影同屏陪跑，左上角实时显示领先/落后秒数。', descEn: 'Same seed and Relic drafts all day; replays spawn your personal-best Ghost Runner with live split deltas.' },
@@ -1424,7 +1425,7 @@
                 { icon: 'spring', nameZh: '弹跳弹簧垫', nameEn: 'Spring Pad', tagZh: '高空跃升', tagEn: 'VAULT', descZh: '踩踏后直冲高空云台，并瞬间重置空中跳跃与星光冲刺。', descEn: 'Launches high to upper sky ledges and immediately resets air-jumps and Star-Dash.' },
                 { icon: 'crystal', nameZh: '充能星晶', nameEn: 'Dash Crystal', tagZh: '2.2s 重生', tagEn: 'REFILL', descZh: '悬停空中的青绿星晶，触碰立即刷新冲刺与二段跳，串联高难度空中连跳。', descEn: 'Floating cyan gem that instantly restores Star-Dash and air-jump mid-flight.' },
                 { icon: 'ring', nameZh: '星环加速圈', nameEn: 'Sky Star-Ring', tagZh: '+35 助推', tagEn: '+35 BOOST', descZh: '穿过悬浮星环会触发斜上方高速音爆助推，并重置全部空中技能。', descEn: 'Flying through launches you diagonally upward at high speed with full skill refresh.' },
-                { icon: 'portal', nameZh: '双生星门', nameEn: 'Twin Star-Portals', tagZh: '青入琥出', tagEn: 'WARP', descZh: '跃入青色入口星门，立即从琥珀出口星门保留动量飞跃而出，直达捷径或高空秘境。', descEn: 'Enter the cyan gate to warp out the amber gate with momentum preserved.' },
+                { icon: 'portal', nameZh: '双生星门', nameEn: 'Twin Star-Portals', tagZh: '折跃 +30 / 共鸣 +15', tagEn: 'WARP +30', descZh: '跃入青色入口星门，立即从琥珀出口星门飞跃而出（+30）；直接触碰琥珀光圈也可触发星门共鸣高跳（+15）并刷新空中技能。', descEn: 'Enter the cyan gate to warp out the amber gate (+30); touching the amber gate directly triggers a +15 resonance bounce & skill refresh.' },
                 { icon: 'updraft', nameZh: '上升气流柱', nameEn: 'Wind Updraft', tagZh: '秘道风柱', tagEn: 'LIFT', descZh: '乘上旋转上升气流可直浮高空隐藏云台，寻找宝箱与星核。', descEn: 'Ride swirling vertical air currents up to secret sky terraces.' },
                 { icon: 'crumble', nameZh: '脆弱星石桥', nameEn: 'Crumble Bridge', tagZh: '0.7s 碎裂', tagEn: 'TIMED', descZh: '踩上后震颤发光并在 0.7 秒后碎裂，2.3 秒后重新凝聚，切忌久留。', descEn: 'Trembles for 0.7s on contact before shattering; reforms cleanly 2.3s later.' },
                 { icon: 'boost', nameZh: '加速星轨跑道', nameEn: 'Kinetic Boost Strip', tagZh: '1.5× 冲速', tagEn: 'SPEED', descZh: '流动金色箭头的星轨地面，奔跑自动提速至 1.5 倍，助你飞跃宽阔峡谷。', descEn: 'Animated chevron runway surging speed to 1.5× for thrilling long vaults.' },
@@ -1684,7 +1685,7 @@
         player.onGround = false; player.groundPlat = null;
         player.coyote = 0; player.airJumps = maxAirJumps();
         player.dashReady = true; player.dashTimer = 0; player.dashCooldown = 0;
-        player.boostTimer = 0; player.gliding = false;
+        player.boostTimer = 0; player.gliding = false; player.empoweredGlide = false; player.inUpdraft = false;
         player.invuln = withInvuln ? PHYSICS.INVULN_TIME : 0;
         player.scaleX = 1; player.scaleY = 1;
         if (level && level.storm) {
@@ -2081,7 +2082,8 @@
         if (comboTimer > 0) { comboTimer -= dt; if (comboTimer <= 0) combo = 0; }
 
         const modeSpeed = gameMode === 'blitz' ? 1.14 : 1;
-        const speedMult = modeSpeed * level.weather.speedMult * (activePowers.comet > 0 ? 1.24 : 1) * (player.boostTimer > 0 ? PHYSICS.BOOST_SPEED_MULT : 1);
+        const hasEmpoweredFlight = activePowers.feather > 0 || relicCount('glideCape') > 0;
+        const speedMult = modeSpeed * level.weather.speedMult * (activePowers.comet > 0 ? 1.24 : 1) * (player.boostTimer > 0 ? PHYSICS.BOOST_SPEED_MULT : 1) * (player.gliding && hasEmpoweredFlight ? 1.16 : 1);
         const maxMoveSpeed = PHYSICS.MOVE_SPEED * speedMult;
         const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
         if (dir !== 0) player.facing = dir;
@@ -2155,15 +2157,24 @@
             if (!player.onGround && Math.abs(player.vy) < PHYSICS.APEX_VY_THRESHOLD && input.jumpHeld) gravity *= PHYSICS.APEX_GRAVITY_MULT;
             else if (player.vy > 0) gravity *= PHYSICS.FALL_GRAVITY_MULT;
 
-            const canGlide = activePowers.feather > 0 || relicCount('glideCape') > 0;
-            player.gliding = !player.onGround && canGlide && input.jumpHeld && player.vy > 40;
-            player.vy = Math.min(player.gliding ? PHYSICS.GLIDE_FALL_SPEED : PHYSICS.MAX_FALL_SPEED, player.vy + gravity * dt);
+            player.empoweredGlide = hasEmpoweredFlight;
+            player.gliding = !player.onGround && input.jumpHeld && player.vy > 35;
+            const maxDownSpeed = player.gliding
+                ? (hasEmpoweredFlight ? PHYSICS.EMPOWERED_GLIDE_SPEED : PHYSICS.GLIDE_FALL_SPEED)
+                : PHYSICS.MAX_FALL_SPEED;
+            player.vy = Math.min(maxDownSpeed, player.vy + gravity * dt);
+            if (player.gliding && Math.random() < (hasEmpoweredFlight ? 0.35 : 0.18)) {
+                spawnParticles(player.x + player.w * 0.5, player.y + 16, hasEmpoweredFlight ? '#a7f3d0' : '#fef3c7', 1, 55, -0.05);
+            }
 
+            player.inUpdraft = false;
             for (const u of level.updrafts) {
                 if (rectsOverlap(player, u)) {
+                    player.inUpdraft = true;
                     player.vy = Math.max(-445, player.vy - 2500 * dt);
                     player.onGround = false; player.groundPlat = null;
                     player.dashReady = true; player.airJumps = Math.max(player.airJumps, 1);
+                    if (Math.random() < 0.3) spawnParticles(player.x + player.w * 0.5, player.y + player.h, '#99f6e4', 1, 70, -0.2);
                 }
             }
         }
@@ -2269,6 +2280,7 @@
         for (const s of level.springs) {
             if (s.compress > 0) s.compress = Math.max(0, s.compress - dt * 5.5);
             if (player.vy >= -40 && rectsOverlap(player, { x: s.x - 2, y: s.y - 4, w: s.w + 4, h: s.h + 6 })) {
+                player.dashTimer = 0;
                 player.vy = PHYSICS.SPRING_SPEED; player.onGround = false; player.groundPlat = null;
                 player.coyote = 0; player.airJumps = maxAirJumps(); player.dashReady = true;
                 player.scaleX = 0.72; player.scaleY = 1.32; s.compress = 1;
@@ -2278,37 +2290,40 @@
             }
         }
 
-        // Sky Star-Rings (Sonic aerial boost!)
+        // Sky Star-Rings (Sonic aerial boost! Uses live bobbing Y + generous hitbox + cancels dash so upward launch never gets overwritten)
         for (const rg of level.rings) {
             if (rg.cooldown > 0) { rg.cooldown = Math.max(0, rg.cooldown - dt); continue; }
-            if (Math.hypot(pCx - rg.x, pCy - rg.y) < 32) {
-                rg.cooldown = 1.2;
+            const ry = rg.y + Math.sin(worldTime * 3.5 + rg.phase) * 4;
+            if (Math.abs(pCx - rg.x) < 30 && Math.abs(pCy - ry) < 40) {
+                rg.cooldown = 1.1;
+                player.dashTimer = 0;
                 player.vx = (player.facing || 1) * 465;
-                player.vy = -370;
+                player.vy = -375;
                 player.onGround = false; player.groundPlat = null;
                 player.dashReady = true; player.airJumps = maxAirJumps();
-                player.boostTimer = 0.45;
+                player.boostTimer = 0.48;
                 player.scaleX = 1.28; player.scaleY = 0.76;
                 hitstopTimer = 0.026;
                 SoundFX.ring(); addShake(3.5, 0.12);
                 addCamImpulse(-(player.facing || 1) * 5.2, 4);
-                spawnRing(rg.x, rg.y, '#fcd34d', 52);
-                spawnParticles(rg.x, rg.y, '#67e8f9', 14, 195, 0.08);
-                addScore(35, rg.x, rg.y - 18, tr('platformerRingBoost', '星环加速 +35', 'Ring Boost +35'), '#67e8f9');
+                spawnRing(rg.x, ry, '#fcd34d', 54);
+                spawnParticles(rg.x, ry, '#67e8f9', 16, 195, 0.08);
+                addScore(35, rg.x, ry - 18, tr('platformerRingBoost', '星环加速 +35', 'Ring Boost +35'), '#67e8f9');
             }
         }
 
-        // Twin Star-Portals (Warp Cyan Entry -> Amber Exit!)
+        // Twin Star-Portals (Cyan Entry -> Amber Exit +30; direct Amber Gate touch -> Resonance Bounce +15!)
         for (const pt of level.portals) {
             if (pt.cooldown > 0) { pt.cooldown = Math.max(0, pt.cooldown - dt); continue; }
-            if (Math.hypot(pCx - pt.ax, pCy - pt.ay) < 30) {
+            if (Math.abs(pCx - pt.ax) < 30 && Math.abs(pCy - pt.ay) < 40) {
                 pt.cooldown = 1.1;
+                player.dashTimer = 0;
                 spawnRing(pt.ax, pt.ay, '#38bdf8', 48);
                 spawnParticles(pt.ax, pt.ay, '#7dd3fc', 16, 180, 0.05);
                 player.x = pt.bx - player.w * 0.5;
                 player.y = pt.by - player.h * 0.5;
-                player.vx = Math.max(300, Math.abs(player.vx));
-                player.vy = -290;
+                player.vx = Math.max(310, Math.abs(player.vx));
+                player.vy = -310;
                 player.onGround = false; player.groundPlat = null;
                 player.dashReady = true; player.airJumps = maxAirJumps();
                 syncScarfImmediate();
@@ -2318,31 +2333,41 @@
                 spawnRing(pt.bx, pt.by, '#fbbf24', 56);
                 spawnParticles(pt.bx, pt.by, '#fde68a', 18, 200, 0.05);
                 addScore(30, pt.bx, pt.by - 20, tr('platformerPortalWarp', '星门折跃 +30', 'Star Warp +30'), '#fbbf24');
+            } else if (Math.abs(pCx - pt.bx) < 28 && Math.abs(pCy - pt.by) < 38) {
+                pt.cooldown = 1.2;
+                player.dashTimer = 0;
+                player.vy = -325;
+                player.onGround = false; player.groundPlat = null;
+                player.dashReady = true; player.airJumps = maxAirJumps();
+                SoundFX.ring(); addShake(2.8, 0.1);
+                spawnRing(pt.bx, pt.by, '#fbbf24', 46);
+                spawnParticles(pt.bx, pt.by, '#fde68a', 14, 175, 0.06);
+                addScore(15, pt.bx, pt.by - 18, tr('platformerPortalEcho', '星门共鸣 +15', 'Gate Echo +15'), '#fde68a');
             }
         }
 
         for (const cr of level.crystals) {
             if (cr.cooldown > 0) { cr.cooldown = Math.max(0, cr.cooldown - dt); continue; }
             const cy = cr.y + Math.sin(worldTime * 3.6 + cr.phase) * 5;
-            if (Math.hypot(pCx - cr.x, pCy - cy) < 28) {
+            if (Math.hypot(pCx - cr.x, pCy - cy) < 34) {
                 cr.cooldown = 2.2;
                 player.dashReady = true; player.dashCooldown = 0;
                 player.airJumps = Math.max(player.airJumps, maxAirJumps());
-                if (player.vy > 80) player.vy = -220;
+                if (player.vy > 60) player.vy = -240;
                 SoundFX.crystal();
                 spawnRing(cr.x, cy, '#5eead4', 38);
                 spawnParticles(cr.x, cy, '#99f6e4', 12, 165, 0.08);
-                addScore(20, cr.x, cy - 14, tr('platformerCrystalRefill', '冲刺充能！', 'Dash Ready!'), '#5eead4');
+                addScore(20, cr.x, cy - 14, tr('platformerCrystalRefill', '冲刺充能 +20', 'Dash Ready +20'), '#5eead4');
             }
         }
 
         for (const pu of level.powerups) {
             if (pu.got) continue;
             const py = pu.baseY + Math.sin(worldTime * 3.2 + pu.phase) * 6;
-            if (Math.hypot(pCx - pu.x, pCy - py) < 30) {
+            if (Math.hypot(pCx - pu.x, pCy - py) < 36) {
                 pu.got = true;
                 grantPowerup(pu.type, pu.x, py);
-                addScore(30, pu.x, py - 30);
+                addScore(30, pu.x, py - 32, '+30', '#ffe985');
             }
         }
 
@@ -3269,10 +3294,31 @@
         const tilt = clamp(player.vx / PHYSICS.MOVE_SPEED, -1, 1) * 0.08;
         ctx.save(); ctx.translate(cx, bottom); ctx.rotate(tilt); ctx.scale(player.scaleX * player.facing, player.scaleY);
 
-        if (player.gliding) {
-            ctx.fillStyle = 'rgba(167, 243, 208, 0.72)'; ctx.beginPath();
-            ctx.moveTo(-8, -22); ctx.quadraticCurveTo(-28, -32, -20, -14); ctx.closePath();
-            ctx.moveTo(4, -22); ctx.quadraticCurveTo(22, -32, 16, -14); ctx.closePath(); ctx.fill();
+        if (player.gliding || player.inUpdraft) {
+            const powered = player.empoweredGlide || player.inUpdraft;
+            const flap = Math.sin(worldTime * (powered ? 16 : 11)) * (powered ? 5.5 : 3.2);
+            const span = powered ? 32 : 24;
+            ctx.save();
+            ctx.fillStyle = player.inUpdraft
+                ? 'rgba(103, 232, 249, 0.78)'
+                : (player.empoweredGlide ? 'rgba(110, 231, 183, 0.86)' : 'rgba(254, 240, 138, 0.76)');
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+            ctx.lineWidth = 1.2;
+            // Left wing
+            ctx.beginPath();
+            ctx.moveTo(-7, -21);
+            ctx.quadraticCurveTo(-span, -34 + flap, -span + 6, -13 + flap * 0.4);
+            ctx.quadraticCurveTo(-14, -15, -7, -18);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            // Right wing
+            ctx.beginPath();
+            ctx.moveTo(5, -21);
+            ctx.quadraticCurveTo(span - 4, -34 + flap, span - 9, -13 + flap * 0.4);
+            ctx.quadraticCurveTo(12, -15, 5, -18);
+            ctx.closePath();
+            ctx.fill(); ctx.stroke();
+            ctx.restore();
         }
         const stride = player.onGround ? Math.sin(player.runCycle * 2) * 5.5 : (player.vy < 0 ? -3 : 3);
         ctx.fillStyle = '#253244'; ctx.beginPath(); ctx.roundRect(-9 + stride, -7, 8, 7, 3); ctx.roundRect(1 - stride, -7, 8, 7, 3); ctx.fill();
@@ -3727,7 +3773,10 @@
 
     window.addEventListener('keyup', (e) => {
         keyMap.delete(e.code); syncDirectionInput();
-        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') triggerJumpRelease();
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+            const stillHeld = keyMap.has('Space') || keyMap.has('ArrowUp') || keyMap.has('KeyW') || gpState.jump;
+            if (!stillHeld) triggerJumpRelease();
+        }
     });
 
     window.addEventListener('blur', () => {
